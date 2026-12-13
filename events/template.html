@@ -277,20 +277,27 @@ function model(div) {
     }
     return m;
   });
-  // Records count Swiss rounds that are fully reported, so everyone has played
-  // the same number of rounds. A round in progress shows in pairings, not here.
+  // Swiss records count rounds that are fully reported, so everyone has played
+  // the same number of rounds; a round in progress shows in pairings, not here.
+  // Records shown (p.rec) add every reported top cut match, as Play Hub's
+  // final points do; p.swiss and p.cut split them for the player popup.
   let settled = -1;
   for (const r of rounds) {
     if (r.ph.elim || !r.ms.length) continue;
     if (!r.ms.every(x => x.done)) break;
     settled = r.i;
   }
-  const recThrough = (p, ri) => {
+  const recThrough = (p, ri, elim = true) => {
     const c = { W: 0, L: 0, D: 0 };
-    for (const x of p.res) if (x.out && !x.m.r.ph.elim && x.m.r.i <= ri) c[x.out]++;
+    for (const x of p.res) if (x.out && (elim || !x.m.r.ph.elim) && x.m.r.i <= ri) c[x.out]++;
     return c;
   };
-  for (const p of players.values()) p.rec = recThrough(p, settled);
+  for (const p of players.values()) {
+    p.swiss = recThrough(p, settled, false);
+    p.cut = { W: 0, L: 0, D: 0 };
+    for (const x of p.res) if (x.out && x.m.r.ph.elim) p.cut[x.out]++;
+    p.rec = { W: p.swiss.W + p.cut.W, L: p.swiss.L + p.cut.L, D: p.swiss.D + p.cut.D };
+  }
   const live = rounds.find(r => !r.ph.elim && r.ms.length && r.i > settled) || null;
   const st = div.standings;
   if (st) for (const row of st.rows) {
@@ -380,7 +387,7 @@ function standings() {
   const started = m.matches.length > 0;
   const head = !started
     ? `<p class="note">${m.ranked.length} registered${m.div.capacity ? ` of ${m.div.capacity}` : ''}. Pairings and standings appear here once round 1 starts.</p>`
-    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records are Swiss.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `; records include results through ${m.rounds[m.settled].label.toLowerCase()}` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`;
+    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records include top cut.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `; records include results through ${m.rounds[m.settled].label.toLowerCase()}` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`;
   if (!rows.length) return `${head}<div class="card"><p class="empty">No players match “${esc(state.q.trim())}”.</p></div>`;
   const ink = m.hasInks;
   const body = rows.map(p => {
@@ -551,7 +558,7 @@ function top() {
     const x = s.m, won = x?.w === p.uid, lost = x?.w && !won;
     const g = x?.w ? (won ? x.gw : x.gl) : '';
     return `<div class="bk-p${won ? ' won' : ''}${lost ? ' lost' : ''}"><span class="seed">${seedOf(p.uid) ?? ''}</span>${avatar(p)}
-      <span class="nm"><button class="linkish${hit(p) ? ' me' : ''}" data-p="${p.uid}" style="${hit(p) ? '' : 'color:inherit;'}font-weight:inherit">${esc(p.name)}</button><br><small style="font-weight:400;color:var(--muted)">${inkDots(p.inks)} ${recStr(p.rec)}</small></span><span class="s">${g}</span></div>`;
+      <span class="nm"><button class="linkish${hit(p) ? ' me' : ''}" data-p="${p.uid}" style="${hit(p) ? '' : 'color:inherit;'}font-weight:inherit">${esc(p.name)}</button><br><small style="font-weight:400;color:var(--muted)">${inkDots(p.inks)} ${recStr(x ? m.recThrough(p, x.r.i - 1) : p.rec)}</small></span><span class="s">${g}</span></div>`;
   };
   const champ = winner(slots[slots.length - 1][0]);
   return `<p class="note">Top ${size} single elimination, best of ${ph.best_of}. Seeds are final Swiss ranks.</p>
@@ -595,7 +602,7 @@ function drawer() {
     <div style="color:var(--muted);font-size:.9rem">${inkDots(p.inks)} ${a.deck ? `<b style="color:var(--text)">${esc(a.deck)}</b> · ` : ''}${esc(p.inks.join(' / '))}${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</div></div></div>
     <div class="stats">
       <div class="stat"><div class="l">Rank</div><div class="v">${s?.rank ?? '–'}</div></div>
-      <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div></div>
+      <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div>${p.cut.W + p.cut.L + p.cut.D ? `<div class="l" style="text-transform:none;letter-spacing:0;white-space:nowrap">Swiss ${recStr(p.swiss)}<br>Top cut ${recStr(p.cut)}</div>` : ''}</div>
       <div class="stat"><div class="l">Points</div><div class="v">${s?.pts ?? p.rec.W * 3 + p.rec.D}</div></div>
       <div class="stat"><div class="l">OMW</div><div class="v">${pct(s?.omw)}</div></div>
       <div class="stat"><div class="l">GW</div><div class="v">${pct(s?.gw)}</div></div>
@@ -674,7 +681,7 @@ async function runCard(p, a) {
   await Promise.all(['700 56px Cinzel', '400 24px Inter', '600 24px Inter', '700 24px Inter'].map(f => document.fonts.load(f).catch(() => {})));
   const res = [...p.res].sort((x, y) => x.m.r.i - y.m.r.i), names = a.names !== false, s = p.st;
   const deck = (a.deck || '').trim();
-  const W = 1080, P = 60, RH = 86, HEAD = 450, FOOT = 100;
+  const W = 1080, P = 60, RH = 86, HEAD = 450, FOOT = 124;
   const firstElim = res.findIndex(x => x.m.r.ph.elim);
   const H = HEAD + res.length * RH + (firstElim > 0 ? 56 : 0) + FOOT;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -735,8 +742,9 @@ async function runCard(p, a) {
       T(pd === 'P' ? 'PLAY' : 'DRAW', W - P - 56, mid + 8, '700 20px Inter', pd === 'P' ? '#b99cf0' : '#c3ccd6', 0, 'center'); }
     y += RH;
   });
-  T('clesiemo3.com/static-lorcana', P, H - 44, '600 22px Inter', MUTED);
-  T('Results from Play Hub', W - P, H - 44, '400 22px Inter', MUTED, 0, 'right');
+  // The public page (Pages serves it without .html), even from a local preview.
+  T(`clesiemo3.com/static-lorcana/tools/events/${META.slug}`, P, H - 66, '600 24px Inter', '#cfc8dd', W - 2 * P);
+  T('Results from Play Hub', P, H - 32, '400 20px Inter', MUTED);
   return c;
 }
 
