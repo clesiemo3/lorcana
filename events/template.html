@@ -196,14 +196,18 @@ const BYE = 1, DRAW = 2, DLOSS = 4, FEATURE = 8, DONE = 16;
 const pct = (x, d = 1) => x == null ? '–' : (x * 100).toFixed(d) + '%';
 const recStr = r => `${r.W}-${r.L}${r.D ? '-' + r.D : ''}`;
 
-async function getJSON(url, ms) {
+async function getJSON(url, ms, cache = 'no-store') {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
-  try { const r = await fetch(url, { cache: 'no-store', signal: ctl.signal }); return r.ok ? await r.json() : null; }
+  try { const r = await fetch(url, { cache, signal: ctl.signal }); return r.ok ? await r.json() : null; }
   catch { return null; } finally { clearTimeout(t); }
 }
-let D = await getJSON(`${META.data}?v=${encodeURIComponent(META.updated)}`, 20000);
-const latest = await getJSON(`${META.version}?t=${Date.now()}`, 4000);
-if (latest?.updated > (D?.updated || '')) D = (await getJSON(`${META.data}?t=${Date.now()}`, 20000)) || D;
+// The data URL carries its `updated` stamp, which only changes when the results
+// do, so the browser may cache it. The small version file is always fetched
+// fresh, alongside the data, in case this page itself is an older copy.
+const dataURL = v => `${META.data}?v=${encodeURIComponent(v)}`;
+const [D0, latest] = await Promise.all([getJSON(dataURL(META.updated), 20000, 'default'), getJSON(`${META.version}?t=${Date.now()}`, 4000)]);
+let D = D0;
+if (latest?.updated > (D?.updated || '')) D = (await getJSON(dataURL(latest.updated), 20000, 'default')) || D;
 if (!D) { $('#view').innerHTML = '<p class="empty">Couldn\'t load the results. Try refreshing.</p>'; return; }
 
 // ---- header ---------------------------------------------------------------

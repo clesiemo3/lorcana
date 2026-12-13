@@ -190,6 +190,14 @@ def fetch_event(client: Client, ev: dict, old: dict | None, log) -> dict:
     }
 
 
+def keep_stamp(new: dict, old: dict | None) -> dict:
+    """Keep the old `updated` when nothing else changed. Pages compare it to
+    offer fresh results, so a refresh with no news mustn't look like one."""
+    if old and old.get("updated") and {**new, "updated": None} == {**old, "updated": None}:
+        new["updated"] = old["updated"]
+    return new
+
+
 def data_path(slug: str) -> Path:
     return DATA_DIR / f"{slug}.json"
 
@@ -241,8 +249,11 @@ def main() -> None:
             ids = [d["id"] for d in (data or {}).get("divisions", [])]
             changed = data is not None and set(ids) != {d["id"] for d in ev["divisions"]} - set(data.get("missing", []))
             if data is None or changed or is_live(ev, data, now):
+                old = data
                 data = fetch_event(client, ev, data, log)
                 data["missing"] = sorted({d["id"] for d in ev["divisions"]} - {d["id"] for d in data["divisions"]})
+                data = keep_stamp(data, old)
+                log(f"  {'unchanged' if old and data['updated'] == old.get('updated') else 'changed'}")
             if data:
                 write(data)
         return
@@ -251,9 +262,10 @@ def main() -> None:
     for ev in events:
         if wanted and ev["slug"] not in wanted:
             continue
-        data = fetch_event(client, ev, read(ev["slug"]), log)
+        old = read(ev["slug"])
+        data = fetch_event(client, ev, old, log)
         data["missing"] = sorted({d["id"] for d in ev["divisions"]} - {d["id"] for d in data["divisions"]})
-        write(data)
+        write(keep_stamp(data, old))
         log(f"  wrote {data_path(ev['slug']).relative_to(HERE.parent)}")
 
 
