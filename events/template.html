@@ -82,6 +82,42 @@ tr.cutline td { border-bottom: 2px dashed var(--gold); }
 .drawer h2 { margin: 0; font-size: 1.3rem; }
 .drawer .x { position: sticky; top: 0; float: right; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; width: 34px; height: 34px; cursor: pointer; font-size: 1.1rem; }
 .scrim { position: fixed; inset: 0; background: rgba(10,5,20,.35); z-index: 19; }
+.drawer { overscroll-behavior: contain; }
+.run { display: grid; grid-template-columns: 46px minmax(0,1fr) auto; gap: 4px 10px; align-items: start; padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.runs { border-top: 1px solid var(--border); }
+.run .rd { font-weight: 600; } .run .rd small { display: block; color: var(--muted); font-weight: 400; font-size: .74rem; }
+.run .op { min-width: 0; overflow-wrap: anywhere; }
+.run .op small { color: var(--muted); }
+.run .om { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: .82rem; } .run .om small { white-space: nowrap; }
+.run .res { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.annv { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+.tag.pd { background: var(--accent-soft); color: var(--accent); }
+.ann { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex: none; }
+.seg button { border: 0; background: var(--surface); padding: 5px 11px; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.arch { flex: 1 1 140px; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .86rem; }
+.btn { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: .9rem; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn:disabled { opacity: .5; cursor: default; }
+.sharebox { background: var(--surface-2); border-radius: 12px; padding: 12px; margin: 0 0 12px; font-size: .86rem; }
+.sharebox p { margin: 0 0 8px; color: var(--muted); }
+.shbar { position: sticky; bottom: -32px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface); border-top: 1px solid var(--border); padding: 10px 0 14px; margin-top: 12px; z-index: 2; }
+.shbar .msg { color: var(--muted); font-size: .82rem; }
+.shprev { margin-top: 14px; } .shprev img { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--border); }
+@media (max-width: 640px) {
+  html { font-size: 15px; } body { font-size: 14px; }
+  .wrap { padding: 12px 12px 56px; }
+  /* iOS zooms into inputs smaller than 16px and stays zoomed */
+  .search, .arch { font-size: 16px; }
+  table { font-size: .86rem; } th, td { padding: 6px 7px; }
+  .who { gap: 7px; } .who b { max-width: 42vw; } td .avatar { width: 22px; height: 22px; }
+  .drawer { padding: 12px 12px 32px; }
+  .drawer h2 { font-size: 1.15rem; }
+  .stats { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin: 10px 0 12px; }
+  .stat { padding: 6px 8px; } .stat .v { font-size: .98rem; }
+}
 /* pairings */
 .match { display: grid; grid-template-columns: 52px minmax(0,1fr) 64px minmax(0,1fr); gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .match.hit { background: var(--hit); }
@@ -545,8 +581,10 @@ function watch() {
 function drawer() {
   const p = state.p && M()?.players.get(state.p);
   $('#drawer').hidden = $('#scrim').hidden = !p;
+  document.body.style.overflow = p ? 'hidden' : '';
+  if (!p || SH.uid !== p.uid) { SH.uid = null; SH.file = null; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = null; }
   if (!p) return;
-  const s = p.st;
+  const s = p.st, a = ANN.get(p), sharing = SH.uid === p.uid;
   const res = [...p.res].sort((a, b) => a.m.r.i - b.m.r.i);
   $('#drawer').innerHTML = `<button class="x" data-close aria-label="Close">×</button>
     <div class="who" style="gap:12px;margin-top:4px">${avatar(p).replace('class="avatar"', 'class="avatar" style="width:48px;height:48px;font-size:1rem"')}<div><h2>${esc(p.name)}</h2>
@@ -559,11 +597,138 @@ function drawer() {
       <div class="stat"><div class="l">GW</div><div class="v">${pct(s?.gw)}</div></div>
       <div class="stat"><div class="l">OGW</div><div class="v">${pct(s?.ogw)}</div></div>
     </div>
-    ${res.length ? `<table><thead><tr><th>Rd</th><th>Opponent</th><th class="num">Result</th></tr></thead><tbody>${res.map(x => `<tr>
-      <td>${esc(x.m.r.short)}${x.m.table != null ? ` <small style="color:var(--muted)">T${x.m.table}</small>` : ''}</td>
-      <td>${x.opp ? `<button class="linkish" data-p="${x.opp.uid}">${esc(x.opp.name)}</button> ${inkDots(x.opp.inks)} <small style="color:var(--muted)">${x.opp.st?.rank ? '#' + x.opp.st.rank + ' · ' : ''}${recStr(x.opp.rec)}</small>` : '<i>Bye</i>'}${x.m.feature ? ' <span class="tag">Feature</span>' : ''}</td>
-      <td class="num">${x.out ? `<span class="${x.out}">${x.out}</span>${x.games ? ` ${x.games[0]}–${x.games[1]}` : ''}` : '<span style="color:var(--muted)">Playing</span>'}</td></tr>`).join('')}</tbody></table>`
-      : '<p class="empty">No matches yet.</p>'}`;
+    ${sharing ? `<div class="sharebox"><p>Mark who was on the play in game 1 and what each opponent played, then share the image. This is saved in this browser only.</p>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="shnames"${a.names !== false ? ' checked' : ''}> Show opponent names on the image</label></div>`
+      : res.length ? `<div style="margin:0 0 12px"><button class="btn primary" data-act="start">📸 Share my run</button></div>` : ''}
+    ${res.length ? `<div class="runs">${res.map(x => {
+      const ri = x.m.r.i, pd = a.pd?.[ri], arch = a.a?.[ri] || '';
+      return `<div class="run">
+      <div class="rd">${esc(x.m.r.short)}${x.m.table != null ? `<small>T${x.m.table}</small>` : ''}</div>
+      <div class="op">${x.opp ? `<button class="linkish" data-p="${x.opp.uid}">${esc(x.opp.name)}</button>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}<div class="om">${inkDots(x.opp.inks)} <small>${x.opp.st?.rank ? '#' + x.opp.st.rank + ' · ' : ''}${recStr(x.opp.rec)}</small></div>` : `<i>Bye</i>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}`}
+        ${!sharing && (pd || arch) ? `<div class="annv">${pd ? `<span class="tag pd">${pd === 'P' ? 'On the play' : 'On the draw'}</span> ` : ''}${esc(arch)}</div>` : ''}
+        ${sharing && x.opp ? `<div class="ann"><span class="seg" role="group" aria-label="Game 1">${['P', 'D'].map(k =>
+          `<button type="button" data-pd="${k}" data-ri="${ri}" aria-pressed="${pd === k}">${k === 'P' ? 'Play' : 'Draw'}</button>`).join('')}</span>
+          <input class="arch" data-arch="${ri}" list="al-${ri}" value="${esc(arch)}" placeholder="Their deck" aria-label="Opponent's deck" autocomplete="off">
+          <datalist id="al-${ri}">${[...new Set([x.opp.inks.join(' / '), ...ANN.archs()].filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>` : ''}</div>
+      <div class="res">${x.out ? `<span class="${x.out}">${x.out}</span>${x.games ? ` ${x.games[0]}–${x.games[1]}` : ''}` : '<span style="color:var(--muted)">Playing</span>'}</div></div>`; }).join('')}</div>`
+      : '<p class="empty">No matches yet.</p>'}
+    ${sharing ? `<div class="shprev">${SH.url ? `<img src="${SH.url}" alt="Your run as an image">` : '<p class="note">Making the image…</p>'}
+      ${matchMedia('(pointer: coarse)').matches ? '<p class="note" style="margin-top:6px">You can also press and hold the image to save it.</p>' : ''}</div>
+      <div class="shbar">${navigator.canShare ? '<button class="btn primary" data-act="share" disabled>Share…</button>' : ''}
+        ${window.ClipboardItem && navigator.clipboard?.write ? '<button class="btn" data-act="copy" disabled>Copy image</button>' : ''}
+        <button class="btn" data-act="dl" disabled>Download</button><button class="btn" data-act="done">Done</button><span class="msg" id="shmsg"></span></div>` : ''}`;
+  if (sharing) shButtons();
+}
+
+// ---- share my run -------------------------------------------------------------
+// Notes a player adds to their run (on the play/draw in game 1, opponent's deck),
+// kept in localStorage per event, division and player.
+const ANN = {
+  key: p => `run:${META.slug}:${M().div.id}:${p.uid}`,
+  get(p) { try { return JSON.parse(localStorage.getItem(this.key(p))) || {}; } catch { return {}; } },
+  set(p, v) { localStorage.setItem(this.key(p), JSON.stringify(v)); },
+  archs() { try { return JSON.parse(localStorage.getItem('run:archs')) || []; } catch { return []; } },
+  remember(s) { s = s.trim(); if (!s) return; localStorage.setItem('run:archs', JSON.stringify([s, ...this.archs().filter(x => x !== s)].slice(0, 30))); },
+};
+const SH = { uid: null, file: null, url: null, timer: null, seq: 0 };
+const INKC = { Amber: '#e9a400', Amethyst: '#81408f', Emerald: '#2f8c43', Ruby: '#cf1236', Sapphire: '#0b8bc4', Steel: '#8a98a6' };
+function shButtons() {
+  const ok = !!SH.file;
+  for (const b of $('#drawer').querySelectorAll('.shbar [data-act]')) if (b.dataset.act !== 'done') b.disabled = !ok;
+  const sb = $('#drawer').querySelector('[data-act="share"]');
+  if (sb && ok && !navigator.canShare({ files: [SH.file] })) sb.remove();
+}
+function shMsg(s) { const el = $('#shmsg'); if (el) el.textContent = s; }
+function queueCard(ms = 250) {
+  clearTimeout(SH.timer);
+  SH.timer = setTimeout(async () => {
+    const p = M().players.get(SH.uid), seq = ++SH.seq;
+    if (!p) return;
+    const c = await runCard(p, ANN.get(p));
+    c.toBlob(b => {
+      if (seq !== SH.seq || !b || SH.uid !== p.uid) return;
+      if (SH.url) URL.revokeObjectURL(SH.url);
+      SH.file = new File([b], `${META.slug}-${p.name.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.png`, { type: 'image/png' });
+      SH.url = URL.createObjectURL(b);
+      const prev = $('#drawer').querySelector('.shprev');
+      if (prev) { const img = prev.querySelector('img') || Object.assign(document.createElement('img'), { alt: 'Your run as an image' }); img.src = SH.url; if (!img.parentNode) prev.replaceChildren(img); }
+      shButtons();
+    }, 'image/png');
+  }, ms);
+}
+const fit = (g, s, w) => { if (g.measureText(s).width <= w) return s; while (s && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function dots(g, inks, x, y, r) {
+  inks.forEach((k, i) => { g.beginPath(); g.arc(x + r + i * (r * 2 + 6), y, r, 0, Math.PI * 2); g.fillStyle = INKC[k] || '#888'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.25)'; g.stroke(); });
+  return inks.length ? inks.length * (r * 2 + 6) : 0;
+}
+// The share image: always the dark theme, 1080 px wide, as tall as the run needs.
+async function runCard(p, a) {
+  await Promise.all(['700 56px Cinzel', '400 24px Inter', '600 24px Inter', '700 24px Inter'].map(f => document.fonts.load(f).catch(() => {})));
+  const res = [...p.res].sort((x, y) => x.m.r.i - y.m.r.i), names = a.names !== false, s = p.st;
+  const W = 1080, P = 60, RH = 86, HEAD = 450, FOOT = 100;
+  const firstElim = res.findIndex(x => x.m.r.ph.elim);
+  const H = HEAD + res.length * RH + (firstElim > 0 ? 56 : 0) + FOOT;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#221a3a'); bg.addColorStop(1, '#110e1a');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.textBaseline = 'alphabetic';
+  const T = (txt, x, y, font, color, max, align = 'left') => { g.font = font; g.fillStyle = color; g.textAlign = align; const t = max ? fit(g, txt, max) : txt; g.fillText(t, x, y); g.textAlign = 'left'; return g.measureText(t).width; };
+  const MUTED = '#a49db3', TEXT = '#eeeaf5', GOLD = '#f0c35a', BOX = 'rgba(255,255,255,.06)';
+  // header
+  if ('letterSpacing' in g) g.letterSpacing = '3px';
+  T([META.name, MODELS.length > 1 ? M().div.name : ''].filter(Boolean).join(' · ').toUpperCase(), P, 90, '700 24px Inter', GOLD, W - 2 * P);
+  if ('letterSpacing' in g) g.letterSpacing = '0px';
+  T([META.location, dates].filter(Boolean).join(' · '), P, 126, '400 24px Inter', MUTED, W - 2 * P);
+  // ink disc in place of the avatar (Play Hub's pictures can't be drawn into a canvas)
+  const cx = P + 44, cy = 210, inks = p.inks.length ? p.inks : ['Steel'];
+  inks.forEach((k, i) => { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 44, Math.PI / 2 + i * 2 * Math.PI / inks.length, Math.PI / 2 + (i + 1) * 2 * Math.PI / inks.length); g.closePath(); g.fillStyle = INKC[k] || '#888'; g.fill(); });
+  g.beginPath(); g.arc(cx, cy, 44, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.35)'; g.stroke();
+  T(p.name, P + 112, 226, '700 56px Cinzel', TEXT, W - P - (P + 112));
+  let tx = P + 112 + T(p.inks.join(' / '), P + 112, 270, '600 24px Inter', MUTED) + 14;
+  if (p.finish) { g.font = '700 20px Inter'; const w = g.measureText(p.finish.toUpperCase()).width + 24; rr(g, tx, 246, w, 32, 6); g.fillStyle = 'rgba(240,195,90,.18)'; g.fill(); T(p.finish.toUpperCase(), tx + 12, 269, '700 20px Inter', GOLD); }
+  // stat boxes
+  const pdRec = { P: { W: 0, L: 0, D: 0 }, D: { W: 0, L: 0, D: 0 } };
+  for (const x of res) { const k = a.pd?.[x.m.r.i]; if (k && x.out) pdRec[k][x.out]++; }
+  const hasPD = res.some(x => a.pd?.[x.m.r.i] && x.out);
+  const boxes = [['Rank', s?.rank ? '#' + s.rank : '–'], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
+    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(s?.pts ?? p.rec.W * 3 + p.rec.D)]];
+  const bw = (W - 2 * P - 3 * 14) / 4;
+  boxes.forEach(([l, v], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
+    if ('letterSpacing' in g) g.letterSpacing = '2px'; T(l.toUpperCase(), x + 18, 346, '600 18px Inter', MUTED, bw - 30); if ('letterSpacing' in g) g.letterSpacing = '0px';
+    T(v, x + 18, 390, '700 34px Inter', TEXT, bw - 30); });
+  // rounds
+  let y = HEAD;
+  const OUTC = { W: ['rgba(95,207,138,.18)', '#5fcf8a'], L: ['rgba(255,122,112,.18)', '#ff7a70'], D: ['rgba(229,195,92,.18)', '#e5c35c'] };
+  res.forEach((x, i) => {
+    if (i === firstElim && i > 0) { if ('letterSpacing' in g) g.letterSpacing = '3px'; T('TOP CUT', P, y + 38, '700 20px Inter', GOLD); if ('letterSpacing' in g) g.letterSpacing = '0px'; y += 56; }
+    if (i % 2 === 0) { rr(g, P - 16, y, W - 2 * P + 32, RH - 6, 14); g.fillStyle = 'rgba(255,255,255,.035)'; g.fill(); }
+    const mid = y + (RH - 6) / 2;
+    T(x.m.r.short, P, mid + 9, '700 26px Inter', MUTED);
+    const [pf, pc] = OUTC[x.out] || ['rgba(255,255,255,.06)', MUTED];
+    rr(g, P + 70, mid - 24, 112, 48, 10); g.fillStyle = pf; g.fill();
+    T(x.out ? `${x.out}${x.games ? ' ' + x.games[0] + '–' + x.games[1] : ''}` : '…', P + 126, mid + 9, '700 26px Inter', pc, 100, 'center');
+    const pd = a.pd?.[x.m.r.i], arch = (a.a?.[x.m.r.i] || '').trim();
+    const ox = P + 204, right = W - P - (pd ? 130 : 0);
+    if (!x.opp) T('Bye', ox, mid + 9, '600 28px Inter', MUTED);
+    else {
+      const main = names ? x.opp.name : (arch || x.opp.inks.join(' / ') || 'Opponent');
+      const sub = names ? (arch || x.opp.inks.join(' / ')) : (arch ? x.opp.inks.join(' / ') : '');
+      const two = !!sub;
+      const dw = x.opp.inks.length * 26 + 10;
+      const w = T(main, ox, two ? mid - 4 : mid + 10, '600 28px Inter', TEXT, right - ox - dw - 10);
+      dots(g, x.opp.inks, ox + w + 12, two ? mid - 13 : mid, 10);
+      if (two) T(sub, ox, mid + 26, '400 22px Inter', MUTED, right - ox);
+    }
+    if (pd) { rr(g, W - P - 112, mid - 20, 112, 40, 20); g.fillStyle = pd === 'P' ? 'rgba(185,156,240,.2)' : 'rgba(138,152,166,.22)'; g.fill();
+      T(pd === 'P' ? 'PLAY' : 'DRAW', W - P - 56, mid + 8, '700 20px Inter', pd === 'P' ? '#b99cf0' : '#c3ccd6', 0, 'center'); }
+    y += RH;
+  });
+  T('clesiemo3.com/static-lorcana', P, H - 44, '600 22px Inter', MUTED);
+  T('Results from Play Hub', W - P, H - 44, '400 22px Inter', MUTED, 0, 'right');
+  return c;
 }
 
 function render() {
@@ -584,6 +749,26 @@ qEl.addEventListener('input', () => {
   qTimer = setTimeout(() => { state.q = qEl.value; localStorage.setItem('events-q', state.q); render(); }, 120);
 });
 document.addEventListener('click', e => {
+  const sb = e.target.closest('#drawer [data-pd], #drawer [data-act]');
+  if (sb) {
+    const p = M().players.get(state.p); if (!p) return;
+    const act = sb.dataset.act;
+    if (sb.dataset.pd) {
+      const a = ANN.get(p), ri = sb.dataset.ri; a.pd ||= {};
+      if (a.pd[ri] === sb.dataset.pd) delete a.pd[ri]; else a.pd[ri] = sb.dataset.pd;
+      ANN.set(p, a);
+      for (const b of sb.parentNode.children) b.setAttribute('aria-pressed', a.pd[ri] === b.dataset.pd);
+      return queueCard(100);
+    }
+    if (act === 'start') { SH.uid = p.uid; drawer(); $('#drawer').scrollTop = 0; return queueCard(0); }
+    if (act === 'done') { SH.uid = null; return drawer(); }
+    if (!SH.file) return;
+    if (act === 'share') navigator.share({ files: [SH.file], title: `${p.name} · ${META.name}` }).catch(err => { if (err.name !== 'AbortError') shMsg('Sharing didn\'t work here; try Download.'); });
+    if (act === 'copy') navigator.clipboard.write([new ClipboardItem({ 'image/png': SH.file })])
+      .then(() => shMsg('Copied. Paste it into Discord or a post.'), () => shMsg('Couldn\'t copy; try Download.'));
+    if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
+    return;
+  }
   const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-mx],[data-close],#scrim');
   if (!t) return;
   if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
@@ -593,7 +778,19 @@ document.addEventListener('click', e => {
   if (t.dataset.mx) { state.mx = t.dataset.mx; return render(); }
   if (t.dataset.p) return go({ p: t.dataset.p });
 });
-document.addEventListener('change', e => { if (e.target.id === 'feat') { state.feature = e.target.checked; render(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'feat') { state.feature = e.target.checked; render(); }
+  const p = state.p && M()?.players.get(state.p);
+  if (e.target.id === 'shnames' && p) { const a = ANN.get(p); a.names = e.target.checked; ANN.set(p, a); queueCard(0); }
+  if (e.target.dataset.arch != null) ANN.remember(e.target.value);
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset?.arch == null) return;
+  const p = M().players.get(state.p); if (!p) return;
+  const a = ANN.get(p); a.a ||= {};
+  if (e.target.value.trim()) a.a[e.target.dataset.arch] = e.target.value; else delete a.a[e.target.dataset.arch];
+  ANN.set(p, a); queueCard();
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.p) go({ p: null }); });
 const sync = () => { readHash(); if (qEl.value !== state.q) qEl.value = state.q; render(); };
 window.addEventListener('popstate', sync);
