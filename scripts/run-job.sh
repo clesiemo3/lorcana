@@ -18,6 +18,12 @@
 #   --once-per week|day Skip quietly if <name> already succeeded this ISO week
 #                       or day, so extra launchd start times act as retries.
 #   --notify-success    Also post a short note when the job succeeds.
+#   --url <url>         Clicking the success note opens <url> (e.g. the
+#                       published site). Other notes do nothing when clicked.
+#
+# Notifications use terminal-notifier (brew install terminal-notifier) so a
+# click opens the URL or nothing. Without it they fall back to osascript, whose
+# notes open Script Editor when clicked.
 #
 # Exit codes: the job's own code. A check, preflight or job that exits 75
 # (EX_TEMPFAIL) means "not ready yet, try again later": it is logged as
@@ -39,13 +45,14 @@ UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, l
 
 usage() { sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
-checks=() preflights=() once_per="" notify_success=0
+checks=() preflights=() once_per="" notify_success=0 open_url=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) checks+=("$2"); shift 2 ;;
     --preflight) preflights+=("$2"); shift 2 ;;
     --once-per) once_per="$2"; shift 2 ;;
     --notify-success) notify_success=1; shift ;;
+    --url) open_url="$2"; shift 2 ;;
     -h|--help) usage ;;
     --) shift; break ;;
     -*) echo "run-job: unknown option $1" >&2; usage ;;
@@ -56,8 +63,17 @@ done
 export RUN_JOB="$name"
 mkdir -p "$STATE_DIR"
 
-notify() { # title subtitle message [sound]
-  [ "${RUN_JOB_NO_NOTIFY:-}" = "1" ] && { echo "run-job: (notification) $1 / $2 / $3"; return 0; }
+notify() { # title subtitle message [sound] [url to open on click]
+  [ "${RUN_JOB_NO_NOTIFY:-}" = "1" ] && { echo "run-job: (notification) $1 / $2 / $3${5:+ -> $5}"; return 0; }
+  if command -v terminal-notifier >/dev/null; then
+    local msg="$3"
+    case "$msg" in [-\[\(]*) msg="\\$msg" ;; esac  # a leading - [ or ( must be escaped
+    local args=(-title "$1" -subtitle "$2" -message "$msg")
+    [ -n "${4:-}" ] && args+=(-sound "$4")
+    [ -n "${5:-}" ] && args+=(-open "$5")
+    # Falls through to osascript if it fails (e.g. notifications not allowed for it).
+    terminal-notifier "${args[@]}" >/dev/null 2>&1 && return 0
+  fi
   # Pass text as arguments, not inside the script, so quotes in log lines can't break it.
   osascript - "$1" "$2" "$3" "${4:-}" >/dev/null 2>&1 <<'APPLESCRIPT' || true
 on run argv
@@ -137,7 +153,7 @@ finish() { # exit_code stage
   if [ "$code" -eq 0 ]; then
     record ok 0
     [ -n "$once_per" ] && period_key > "$STATE_DIR/$name.last-success"
-    [ $notify_success = 1 ] && notify "Lorcana job: $name" "Succeeded" "Finished in $(( $(date +%s) - started ))s."
+    [ $notify_success = 1 ] && notify "Lorcana job: $name" "Succeeded" "Finished in $(( $(date +%s) - started ))s." "" "$open_url"
     exit 0
   fi
   tail -60 "$out" > "$STATE_DIR/$name.last-failure.log"
