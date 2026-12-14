@@ -143,17 +143,45 @@ tr.cutline td { border-bottom: 2px dashed var(--gold); }
 @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
 h3.sec { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
 /* bracket */
-.bk { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 18px; overflow-x: auto; padding-bottom: 6px; }
-.bk-col { display: flex; flex-direction: column; }
+/* Top cut bracket: left to right, inside the page column like everything else. */
+.bk { --g: 24px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(270px, 400px); gap: var(--g); overflow-x: auto; padding-bottom: 8px; }
+.bk.champ-room { padding-bottom: 130px; }
+.bk-col { display: flex; flex-direction: column; container-type: inline-size; }
 .bk-ms { display: flex; flex-direction: column; justify-content: space-around; flex: 1; gap: 10px; }
-.bk-m { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.bk-pair { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.bk-m { position: relative; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .bk-m.hit { outline: 2px solid var(--gold); }
-.bk-p { display: grid; grid-template-columns: 22px 26px minmax(0,1fr) 22px; gap: 7px; align-items: center; padding: 6px 8px; font-size: .86rem; }
+.bk-p { display: grid; grid-template-columns: 16px auto minmax(0,1fr) auto 16px; gap: 8px; align-items: center; padding: 8px 10px; font-size: .9rem; line-height: 1.25; }
+/* Narrow columns give the record's room to the name (hover a row to see it). */
+@container (max-width: 340px) { .bk-p .rc { display: none; } }
+.bk-p .dots { display: flex; gap: 3px; }
+.bk-p .rc { color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Lines between rounds: a stub out of each side of a match, and a bar joining each pair. */
+.bk-m::before, .bk-m::after { position: absolute; top: 50%; width: calc(var(--g) / 2); border-top: 1px solid var(--muted); opacity: .5; }
+.bk-m::after { left: 100%; } .bk-m::before { right: 100%; }
+.bk:not(.one) .bk-col:not(:last-child) .bk-m::after, .bk:not(.one) .bk-col:not(:first-child) .bk-m::before { content: ''; }
+.bk:not(.one) .bk-pair::after { content: ''; position: absolute; left: calc(100% + var(--g) / 2); top: 25%; bottom: 25%; border-left: 1px solid var(--muted); opacity: .5; }
+/* The final: gold, with the champion under it. */
+.bk .sec { text-align: center; }
+.bk-f .sec { color: var(--gold); }
+.bk-f .bk-m { border: 2px solid var(--gold); box-shadow: 0 0 0 4px var(--gold-soft), var(--shadow); }
+.bk-f .bk-p { padding: 10px 12px; }
+.bk-fin { position: relative; }
+.bk-champ { position: absolute; top: 100%; left: 0; right: 0; margin-top: 20px; text-align: center; }
+.bk-champ .t { font-size: 2rem; line-height: 1; }
+.bk-champ small { display: block; color: var(--gold); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .72rem; margin: 6px 0 2px; }
+.bk-champ b { font-family: Cinzel, Georgia, serif; font-size: 1.2rem; }
+/* Phones: one round at a time. */
+.bk.one { display: block; overflow: visible; }
+.bk.one .bk-ms { gap: 8px; }
+.bk.one .sec { display: none; }
+.bk.one .bk-champ { position: static; }
 .bk-p + .bk-p { border-top: 1px solid var(--border); }
 .bk-p .seed { color: var(--muted); font-size: .76rem; text-align: right; }
-.bk-p .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+/* Names wrap rather than get cut off. */
+.bk-p .nm { overflow-wrap: break-word; min-width: 0; font-weight: 600; }
 .bk-p.lost { color: var(--muted); } .bk-p.lost .nm { font-weight: 500; }
-.bk-p .s { text-align: right; font-weight: 700; }
+.bk-p .s { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bk-p.tbd { color: var(--muted); font-style: italic; }
 .champ { margin: 16px 0 0; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
 /* watch */
@@ -336,7 +364,7 @@ const MODELS = D.divisions.map(model);
 // The Ticket planner (events/planner.js) is inlined only for events with side events.
 const PLAN = window.Planner || null;
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Meta'], ['top', 'Top cut'], ['plan', 'Ticket planner'], ['watch', 'Watch']];
-const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, mx: 'matches', feature: false };
+const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', feature: false };
 const M = () => MODELS[state.div];
 // With no Play Hub divisions yet, M() is undefined and only the planner and streams show.
 const tabsFor = m => TABS.filter(([k]) => (k === 'standings' && m) || (k === 'pairings' && m?.matches.length)
@@ -364,6 +392,9 @@ function writeHash(push) {
   if (s === location.hash || (s === '#' && !location.hash)) return;
   history[push ? 'pushState' : 'replaceState'](null, '', s === '#' ? location.pathname + location.search : s);
 }
+// Top cut shows one round at a time on phones; redraw when the window crosses that width.
+const PHONE = matchMedia('(max-width: 640px)');
+for (const q of [PHONE]) q.addEventListener('change', () => { if (state.tab === 'top') render(); });
 const go = (patch) => { Object.assign(state, patch); writeHash(true); render(); };
 
 // ---- search ---------------------------------------------------------------
@@ -560,17 +591,32 @@ function top() {
   }
   const label = j => { const k = size / 2 ** j; return k <= 2 ? 'Final' : k === 4 ? 'Semifinals' : k === 8 ? 'Quarterfinals' : `Top ${k}`; };
   const prow = (p, s) => {
-    if (!p) return `<div class="bk-p tbd"><span class="seed"></span><span class="avatar"></span><span class="nm">TBD</span><span></span></div>`;
+    if (!p) return `<div class="bk-p tbd"><span class="seed"></span><span class="dots"></span><span class="nm">TBD</span><span></span><span></span></div>`;
     const x = s.m, won = x?.w === p.uid, lost = x?.w && !won;
     const g = x?.w ? (won ? x.gw : x.gl) : '';
-    return `<div class="bk-p${won ? ' won' : ''}${lost ? ' lost' : ''}"><span class="seed">${seedOf(p.uid) ?? ''}</span>${avatar(p)}
-      <span class="nm"><button class="linkish${hit(p) ? ' me' : ''}" data-p="${p.uid}" style="${hit(p) ? '' : 'color:inherit;'}font-weight:inherit">${esc(p.name)}</button><br><small style="font-weight:400;color:var(--muted)">${inkDots(p.inks)} ${recStr(x ? m.recThrough(p, x.r.i - 1) : p.rec)}</small></span><span class="s">${g}</span></div>`;
+    const rec = recStr(x ? m.recThrough(p, x.r.i - 1) : p.rec);
+    return `<div class="bk-p${won ? ' won' : ''}${lost ? ' lost' : ''}" title="${esc(p.name)} · ${esc(p.inks.join(' / '))} · ${rec}"><span class="seed">${seedOf(p.uid) ?? ''}</span><span class="dots">${inkDots(p.inks)}</span>
+      <span class="nm"><button class="linkish${hit(p) ? ' me' : ''}" data-p="${p.uid}" style="${hit(p) ? '' : 'color:inherit;'}font-weight:inherit">${esc(p.name)}</button></span><small class="rc">${rec}</small><span class="s">${g}</span></div>`;
   };
   const champ = winner(slots[slots.length - 1][0]);
+  const card = s => `<div class="bk-m${s.ps.some(hit) ? ' hit' : ''}">${prow(s.ps[0], s)}${prow(s.ps[1], s)}</div>`;
+  const last = slots.length - 1;
+  // Pick a round to start from and earlier rounds fold away (phones show just that round).
+  // Live, it opens on the round being played; once it's over, on the whole bracket (phones: the final).
+  const open = slots.findIndex(c => c.some(x => !winner(x)));
+  const j0 = state.br != null && state.br <= last ? state.br : open >= 0 ? open : PHONE.matches ? last : 0;
+  const champBox = champ ? `<div class="bk-champ"><div class="t">🏆</div><small>Champion</small><b>${esc(champ.name)}</b></div>` : '';
+  const col = (j, ss) => `<div class="bk-col${j === last ? ' bk-f' : ''}"><h3 class="sec">${label(j)}</h3><div class="bk-ms">${
+    j === last ? `<div class="bk-fin">${card(ss[0])}${champBox}</div>`
+    : PHONE.matches ? ss.map(card).join('')
+    : Array.from({ length: ss.length / 2 }, (_, i) => `<div class="bk-pair">${card(ss[2 * i])}${card(ss[2 * i + 1])}</div>`).join('')}</div></div>`;
+  const shown = PHONE.matches ? [j0] : slots.map((_, k) => k).filter(k => k >= j0);
+  const pills = `<div class="pills" style="margin:0 0 14px;align-items:center">${PHONE.matches ? '' : '<small style="color:var(--muted);margin-right:4px">From</small>'}${
+    slots.map((_, k) => `<button class="pill" data-br="${k}" aria-pressed="${k === j0}">${esc(label(k))}</button>`).join('')}</div>`;
+  const body = `${pills}<div class="bk${PHONE.matches ? ' one' : ''}${champ && shown.includes(last) && !PHONE.matches && shown.length <= 3 ? ' champ-room' : ''}">${shown.map(k => col(k, slots[k])).join('')}</div>`;
   return `<p class="note">Top ${size} single elimination, best of ${ph.best_of}. Seeds are final Swiss ranks.</p>
-    <div class="bk">${slots.map((col, j) => `<div class="bk-col"><h3 class="sec">${label(j)}</h3><div class="bk-ms">${col.map(s =>
-      `<div class="bk-m${s.ps.some(hit) ? ' hit' : ''}">${prow(s.ps[0], s)}${prow(s.ps[1], s)}</div>`).join('')}</div></div>`).join('')}</div>
-    ${champ ? `<p class="champ">🏆 ${avatar(champ)} <b>${esc(champ.name)}</b> won ${esc(M().div.name === 'Main event' ? META.name : M().div.name)}</p>` : ''}`;
+    ${body}
+    ${champ && !shown.includes(last) ? `<p class="champ">🏆 ${avatar(champ)} <span><b>${esc(champ.name)}</b> won ${esc(M().div.name === 'Main event' ? META.name : M().div.name)}</span></p>` : ''}`;
 }
 
 function embed(url) {
@@ -794,12 +840,13 @@ document.addEventListener('click', e => {
     if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
     return;
   }
-  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-mx],[data-close],#scrim');
+  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-close],#scrim');
   if (!t) return;
   if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
-  if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
+  if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, br: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
   if (t.dataset.tab) return go({ tab: t.dataset.tab });
   if (t.dataset.r != null) return go({ r: +t.dataset.r });
+  if (t.dataset.br != null) { state.br = +t.dataset.br; return render(); }
   if (t.dataset.mx) { state.mx = t.dataset.mx; return render(); }
   if (t.dataset.p) return go({ p: t.dataset.p });
 });
