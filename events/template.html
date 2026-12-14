@@ -219,7 +219,9 @@ const dates = sameDay ? fmtDay(META.start, { weekday: 'short', month: 'short', d
 const KIND = { ccq: 'Challenge Championship Qualifier', dlc: 'Disney Lorcana Challenge' };
 $('#kicker').textContent = `Disney Lorcana · ${KIND[META.kind] || 'Event'}`;
 $('#title').textContent = META.name;
-$('#sub').textContent = [META.location, dates].filter(Boolean).join(' · ');
+// The share image names the division in its kicker, so it leaves it out here.
+const nPlayers = (m, div) => m?.played ? `${m.played.toLocaleString()} players${div && D.divisions.length > 1 ? ' in ' + m.div.name : ''}` : '';
+const subLine = (div = true) => [META.location, dates, nPlayers(M(), div)].filter(Boolean).join(' · ');
 $('#links').innerHTML = [
   ...D.divisions.map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(D.divisions.length > 1 ? d.name : 'Play Hub')} ↗</a>`),
   // Divisions not on Play Hub yet (events.toml `pending`).
@@ -321,8 +323,10 @@ function model(div) {
     else p.finish ||= `Top ${size}`;
   }
   const hasInks = Object.keys(div.inks).length > players.size * 0.3;
+  // Players who were paired at least once (byes and no-show losses count); sign-ups who never came don't.
+  const played = [...players.values()].filter(p => p.res.length).length;
   const swissPhases = div.phases.map((p, i) => ({ ...p, i })).filter(p => !p.elim);
-  return { div, players, get, rounds, matches, ranked, st, settled, live, recThrough, cutRounds, cutPhase, hasInks, swissPhases, seeds: div.seeds || {} };
+  return { div, players, get, rounds, matches, ranked, st, settled, live, recThrough, cutRounds, cutPhase, hasInks, played, swissPhases, seeds: div.seeds || {} };
 }
 const MODELS = D.divisions.map(model);
 
@@ -601,7 +605,7 @@ function drawer() {
     <div class="who" style="gap:12px;margin-top:4px">${avatar(p).replace('class="avatar"', 'class="avatar" style="width:48px;height:48px;font-size:1rem"')}<div><h2>${esc(p.name)}</h2>
     <div style="color:var(--muted);font-size:.9rem">${inkDots(p.inks)} ${a.deck ? `<b style="color:var(--text)">${esc(a.deck)}</b> · ` : ''}${esc(p.inks.join(' / '))}${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</div></div></div>
     <div class="stats">
-      <div class="stat"><div class="l">Rank</div><div class="v">${s?.rank ?? '–'}</div></div>
+      <div class="stat"><div class="l">Rank</div><div class="v">${s?.rank ?? '–'}${s?.rank && M().played ? `<small style="color:var(--muted);font-weight:400"> of ${M().played}</small>` : ''}</div></div>
       <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div>${p.cut.W + p.cut.L + p.cut.D ? `<div class="l" style="text-transform:none;letter-spacing:0;white-space:nowrap">Swiss ${recStr(p.swiss)}<br>Top cut ${recStr(p.cut)}</div>` : ''}</div>
       <div class="stat"><div class="l">Points</div><div class="v">${s?.pts ?? p.rec.W * 3 + p.rec.D}</div></div>
       <div class="stat"><div class="l">OMW</div><div class="v">${pct(s?.omw)}</div></div>
@@ -695,7 +699,7 @@ async function runCard(p, a) {
   if ('letterSpacing' in g) g.letterSpacing = '3px';
   T([META.name, MODELS.length > 1 ? M().div.name : ''].filter(Boolean).join(' · ').toUpperCase(), P, 90, '700 24px Inter', GOLD, W - 2 * P);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
-  T([META.location, dates].filter(Boolean).join(' · '), P, 126, '400 24px Inter', MUTED, W - 2 * P);
+  T(subLine(false), P, 126, '400 24px Inter', MUTED, W - 2 * P);
   // ink disc in place of the avatar (Play Hub's pictures can't be drawn into a canvas)
   const cx = P + 44, cy = 210, inks = p.inks.length ? p.inks : ['Steel'];
   inks.forEach((k, i) => { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 44, Math.PI / 2 + i * 2 * Math.PI / inks.length, Math.PI / 2 + (i + 1) * 2 * Math.PI / inks.length); g.closePath(); g.fillStyle = INKC[k] || '#888'; g.fill(); });
@@ -709,12 +713,13 @@ async function runCard(p, a) {
   const pdRec = { P: { W: 0, L: 0, D: 0 }, D: { W: 0, L: 0, D: 0 } };
   for (const x of res) { const k = a.pd?.[x.m.r.i]; if (k && x.out) pdRec[k][x.out]++; }
   const hasPD = res.some(x => a.pd?.[x.m.r.i] && x.out);
-  const boxes = [['Rank', s?.rank ? '#' + s.rank : '–'], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
+  const boxes = [['Rank', s?.rank ? '#' + s.rank : '–', s?.rank && M().played ? `/ ${M().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
     hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(s?.pts ?? p.rec.W * 3 + p.rec.D)]];
   const bw = (W - 2 * P - 3 * 14) / 4;
-  boxes.forEach(([l, v], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
+  boxes.forEach(([l, v, sub], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
     if ('letterSpacing' in g) g.letterSpacing = '2px'; T(l.toUpperCase(), x + 18, 346, '600 18px Inter', MUTED, bw - 30); if ('letterSpacing' in g) g.letterSpacing = '0px';
-    T(v, x + 18, 390, '700 34px Inter', TEXT, bw - 30); });
+    const vw = T(v, x + 18, 390, '700 34px Inter', TEXT, bw - 30);
+    if (sub) T(sub, x + 18 + vw + 8, 390, '600 24px Inter', MUTED, bw - 38 - vw); });
   // rounds
   let y = HEAD;
   const OUTC = { W: ['rgba(95,207,138,.18)', '#5fcf8a'], L: ['rgba(255,122,112,.18)', '#ff7a70'], D: ['rgba(229,195,92,.18)', '#e5c35c'] };
@@ -750,6 +755,7 @@ async function runCard(p, a) {
 
 function render() {
   renderDivs(); renderTabs();
+  $('#sub').textContent = subLine();
   $('.bar').style.display = state.tab === 'plan' || !MODELS.length ? 'none' : '';
   if (!MODELS.length && !tabsFor(M()).length) { $('#view').innerHTML = '<p class="empty">Results appear here once the event is on Play Hub.</p>'; return; }
   const v = { standings, pairings, meta, top, watch, plan: () => PLAN.view() }[state.tab] || standings;
