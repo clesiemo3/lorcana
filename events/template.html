@@ -194,6 +194,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const PIC = 'https://storage.googleapis.com/spicerack_media/game_images/1_disney-lorcana/profile/';
 const BYE = 1, DRAW = 2, DLOSS = 4, FEATURE = 8, DONE = 16;
 const pct = (x, d = 1) => x == null ? '–' : (x * 100).toFixed(d) + '%';
+// Game scores get thin spaces round the dash; in Inter it nearly touches the digits.
+const gameStr = (a, b) => `${a}\u2009–\u2009${b}`;
 const recStr = r => `${r.W}-${r.L}${r.D ? '-' + r.D : ''}`;
 
 async function getJSON(url, ms, cache = 'no-store') {
@@ -425,7 +427,7 @@ function score(m) {
   if (m.draw) return '<span class="D">Draw</span>';
   if (m.dloss) return '<span class="L">DL</span>';
   if (!m.w) return '<span style="color:var(--muted)">vs</span>';
-  return m.w === m.a?.uid ? `${m.gw}–${m.gl}` : `${m.gl}–${m.gw}`;
+  return m.w === m.a?.uid ? gameStr(m.gw, m.gl) : gameStr(m.gl, m.gw);
 }
 // Play Hub's default phase names are "Phase 1"…; with two Swiss phases, call them days.
 function phaseName(ph) {
@@ -627,7 +629,7 @@ function drawer() {
           `<button type="button" data-pd="${k}" data-ri="${ri}" aria-pressed="${pd === k}">${k === 'P' ? 'Play' : 'Draw'}</button>`).join('')}</span>
           <input class="arch" data-arch="${ri}" list="al-${ri}" value="${esc(arch)}" placeholder="Their deck" aria-label="Opponent's deck" autocomplete="off">
           <datalist id="al-${ri}">${[...new Set([x.opp.inks.join(' / '), ...ANN.archs()].filter(Boolean))].map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>` : ''}</div>
-      <div class="res">${x.out ? `<span class="${x.out}">${x.out}</span>${x.games ? ` ${x.games[0]}–${x.games[1]}` : ''}` : '<span style="color:var(--muted)">Playing</span>'}</div></div>`; }).join('')}</div>`
+      <div class="res">${x.out ? `<span class="${x.out}">${x.out}</span>${x.games ? ' ' + gameStr(...x.games) : ''}` : '<span style="color:var(--muted)">Playing</span>'}</div></div>`; }).join('')}</div>`
       : '<p class="empty">No matches yet.</p>'}
     ${sharing ? `<div class="shprev">${SH.url ? `<img src="${SH.url}" alt="Your run as an image">` : '<p class="note">Making the image…</p>'}
       ${matchMedia('(pointer: coarse)').matches ? '<p class="note" style="margin-top:6px">You can also press and hold the image to save it.</p>' : ''}</div>
@@ -730,7 +732,7 @@ async function runCard(p, a) {
     T(x.m.r.short, P, mid + 9, '700 26px Inter', MUTED);
     const [pf, pc] = OUTC[x.out] || ['rgba(255,255,255,.06)', MUTED];
     rr(g, P + 70, mid - 24, 112, 48, 10); g.fillStyle = pf; g.fill();
-    T(x.out ? `${x.out}${x.games ? ' ' + x.games[0] + '–' + x.games[1] : ''}` : '…', P + 126, mid + 9, '700 26px Inter', pc, 100, 'center');
+    T(x.out ? `${x.out}${x.games ? ' ' + gameStr(...x.games) : ''}` : '…', P + 126, mid + 9, '700 26px Inter', pc, 100, 'center');
     const pd = a.pd?.[x.m.r.i], arch = (a.a?.[x.m.r.i] || '').trim();
     const ox = P + 204, right = W - P - (pd ? 130 : 0);
     if (!x.opp) T('Bye', ox, mid + 9, '600 28px Inter', MUTED);
