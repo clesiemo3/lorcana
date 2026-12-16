@@ -29,7 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from lorcana_common.playhub import ApiError, Client, event_url  # noqa: E402
+from lorcana_common.playhub import ApiError, Client, Registration, event_url  # noqa: E402
 
 CONFIG = HERE / "events.toml"
 DATA_DIR = HERE / "data"
@@ -161,7 +161,11 @@ def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | N
         standings = {"round": r_i, "rows": rows}
     elif not matches:
         # Before round 1: the registered players, so people can find theirs.
+        # Start over each time, so anyone who withdrew drops off the list.
+        people = {}
         for r in client.registrations(div["id"]):
+            if not Registration.from_api(r).is_active:
+                continue
             u = r.get("user") or {}
             people[str(u.get("id"))] = [r.get("best_identifier") or u.get("best_identifier"),
                                         pic_of(r.get("full_profile_picture_url") or u.get("game_user_profile_picture_url"))]
