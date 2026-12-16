@@ -163,7 +163,7 @@ bo = 3
 day2 = { day = "sun", time = "09:30", hours = 4, label = "Day 2 (3 rounds)" }
 day2_tix = 10000
 prizes = ["Cut to Day 2 at 18 points (6-2)", "Day 2: 10,000 Prize Tix + Be Prepared playmat", "No top cut; top 8: NA Championship invite"]
-playhub = ""
+playhub = "https://tcg.ravensburgerplay.com/events/1325863"
 
 [[side]]
 id = "y1"
@@ -244,6 +244,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1325853"
 
 [[side]]
 id = "f4"
@@ -316,6 +317,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 8
+playhub = "https://tcg.ravensburgerplay.com/events/1325847"
 
 [[side]]
 id = "f9"
@@ -359,6 +361,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1325852"
 
 [[side]]
 id = "f12"
@@ -447,7 +450,7 @@ loss = 600
 day2 = { day = "sun", time = "09:30", hours = 3.5, label = "Top 8" }
 place = [["5th–8th", 4000], ["3rd/4th", 8000], ["2nd", 12000], ["1st", 16000]]
 prizes = ["Participation: Mother Knows Best promo", "Top 32: foil promo", "Top 8: playmat", "1st: Championship invite"]
-playhub = ""
+playhub = "https://tcg.ravensburgerplay.com/events/1325866"
 
 [[side]]
 id = "s4"
@@ -491,6 +494,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1325855"
 
 [[side]]
 id = "s7"
@@ -577,6 +581,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 8
+playhub = "https://tcg.ravensburgerplay.com/events/1325848"
 
 [[side]]
 id = "s13"
@@ -780,6 +785,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 8
+playhub = "https://tcg.ravensburgerplay.com/events/1325849"
 
 [[side]]
 id = "u10"
@@ -822,6 +828,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1325857"
 
 [[side]]
 id = "u13"

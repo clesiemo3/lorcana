@@ -70,6 +70,8 @@ streams = [{ name = "Disney Lorcana on Twitch", url = "https://www.twitch.tv/dis
 # by hand and delete the matching names from `pending`.
 divisions = [
   { id = 1323660, name = "Main Event 1" },
+  { id = 1325863, name = "Main Event 2" },
+  { id = 1325866, name = "CCQ" },
 ]
-pending = ["Main Event 2", "CCQ", "Youth 13–17", "Youth 8–12"]
+pending = ["Youth 13–17", "Youth 8–12"]
 side = "side/dlc-tampa-2026.toml"
