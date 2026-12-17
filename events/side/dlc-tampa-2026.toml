@@ -422,6 +422,7 @@ bo = 3
 win = 2000
 loss = 1000
 prizes = ["5 wins: Gaston non-foil promo", "6 wins: Gaston playmat"]
+playhub = "https://tcg.ravensburgerplay.com/events/1329470"
 
 [[side]]
 id = "s2"
@@ -676,6 +677,7 @@ bo = 3
 win = 2000
 loss = 1000
 prizes = ["5 wins: Ursula non-foil promo", "6 wins: Ursula playmat"]
+playhub = "https://tcg.ravensburgerplay.com/events/1329472"
 
 [[side]]
 id = "u2"
