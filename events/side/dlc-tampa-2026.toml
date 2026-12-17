@@ -332,6 +332,7 @@ bo = 3
 part = 1600
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329454"
 
 [[side]]
 id = "f10"
@@ -376,6 +377,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329448"
 
 [[side]]
 id = "f13"
@@ -434,6 +436,7 @@ bo = 3
 part = 1600
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329455"
 
 [[side]]
 id = "s3"
@@ -538,6 +541,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 24
+playhub = "https://tcg.ravensburgerplay.com/events/1329456"
 
 [[side]]
 id = "s10"
@@ -552,6 +556,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329463"
 
 [[side]]
 id = "s11"
@@ -624,6 +629,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329449"
 
 [[side]]
 id = "s16"
@@ -652,6 +658,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1329446"
 
 # ---- Sunday -----------------------------------------------------------------
 # The CCQ top 8 (Sunday 9:30 AM) is the CCQ's day2 block above.
@@ -684,6 +691,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 24
+playhub = "https://tcg.ravensburgerplay.com/events/1329458"
 
 [[side]]
 id = "u3"
@@ -729,6 +737,7 @@ part = 1200
 win = 1000
 packs = 10
 prizes = ["Sealed round, draft round, then a final round with your merged pools"]
+playhub = "https://tcg.ravensburgerplay.com/events/1329451"
 
 [[side]]
 id = "u6"
@@ -743,6 +752,7 @@ bo = 3
 win = 2000
 loss = 1000
 prizes = ["Participation: Madam Mim pin", "4 wins: Madam Mim non-foil promo"]
+playhub = "https://tcg.ravensburgerplay.com/events/1329460"
 
 [[side]]
 id = "u7"
@@ -771,6 +781,7 @@ rounds = 4
 bo = 3
 part = 2000
 win = 2000
+playhub = "https://tcg.ravensburgerplay.com/events/1329443"
 
 [[side]]
 id = "u9"
@@ -814,6 +825,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 24
+playhub = "https://tcg.ravensburgerplay.com/events/1329440"
 
 [[side]]
 id = "u12"
@@ -872,6 +884,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 6
+playhub = "https://tcg.ravensburgerplay.com/events/1329450"
 
 [[side]]
 id = "u16"
@@ -900,6 +913,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1329447"
 
 # ---- On demand --------------------------------------------------------------
 
