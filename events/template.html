@@ -364,7 +364,7 @@ const MODELS = D.divisions.map(model);
 // The Ticket planner (events/planner.js) is inlined only for events with side events.
 const PLAN = window.Planner || null;
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Meta'], ['top', 'Top cut'], ['plan', 'Ticket planner'], ['watch', 'Watch']];
-const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', feature: false };
+const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', feature: false };
 const M = () => MODELS[state.div];
 // With no Play Hub divisions yet, M() is undefined and only the planner and streams show.
 const tabsFor = m => TABS.filter(([k]) => (k === 'standings' && m) || (k === 'pairings' && m?.matches.length)
@@ -495,7 +495,7 @@ function meta() {
   for (const p of m.ranked) {
     if (!p.inks.length) continue;
     const g = groups.get(p.inkKey) || { key: p.inkKey, inks: p.inks, n: 0, W: 0, L: 0, D: 0, gW: 0, gL: 0, later: 0, cut: 0 };
-    g.n++; groups.set(p.inkKey, g);
+    g.n++; g.best ||= p; groups.set(p.inkKey, g);
     if (m.swissPhases.length > 1 && p.res.some(x => x.m.r.phase > m.swissPhases[0].i && !x.m.r.ph.elim)) g.later++;
     if (p.finish) g.cut++;
     for (const x of p.res) {
@@ -508,15 +508,25 @@ function meta() {
   const later = m.swissPhases.length > 1;
   const laterName = later ? phaseName(m.swissPhases[1]) : '';
   const laterN = later ? m.ranked.filter(p => p.res.some(x => x.m.r.phase === m.swissPhases[1].i)).length : 0;
+  // Best of each ink pair: Play Hub rank once standings exist (else the record), and any top cut finish.
+  const bestCell = b => !b || !(b.st?.rank || b.rec.W + b.rec.L + b.rec.D) ? '' : `<button class="linkish" data-p="${b.uid}">${esc(b.name)}</button> <small style="color:var(--muted)">${b.finish ? esc(b.finish) + ' · ' : b.st?.rank ? '#' + b.st.rank + ' · ' : ''}${recStr(b.rec)}</small>`;
   const table = `<div class="card scroll"><table><thead><tr><th>Inks</th><th class="num">Players</th><th class="num">Share</th>
       <th class="num" title="Swiss matches against other ink pairs (mirrors left out)">Matches</th><th class="num">Win %</th><th class="num">Game %</th>
-      ${later ? `<th class="num" title="Share of this ink pair's players who made ${esc(laterName)}">${esc(laterName)}</th>` : ''}${m.cutPhase ? '<th class="num">Top cut</th>' : ''}</tr></thead>
+      ${later ? `<th class="num" title="Share of this ink pair's players who made ${esc(laterName)}">${esc(laterName)}</th>` : ''}${m.cutPhase ? '<th class="num">Top cut</th>' : ''}<th title="The highest-ranked player on this ink pair">Best</th></tr></thead>
     <tbody>${gs.map(g => { const mt = g.W + g.L + g.D, gm = g.gW + g.gL; return `<tr>
       <td>${inkDots(g.inks)} ${esc(g.inks.join(' / '))}</td><td class="num">${g.n}</td><td class="num">${pct(g.n / total)}</td>
       <td class="num">${recStr(g)}</td><td class="num">${mt ? pct(g.W / mt) : '–'}</td><td class="num">${gm ? pct(g.gW / gm) : '–'}</td>
-      ${later ? `<td class="num">${g.later} · ${pct(g.later / g.n, 0)}</td>` : ''}${m.cutPhase ? `<td class="num">${g.cut ? `${g.cut} · ${pct(g.cut / g.n, 0)}` : ''}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>`;
-  const bars = `<div class="card pad"><h3 class="sec">Field by inks · ${total} players${later ? ` · ${laterN} made ${esc(laterName)}` : ''}</h3><div class="metabars">${gs.map(g =>
-    `<span style="font-size:.84rem;white-space:nowrap">${inkDots(g.inks)} ${esc(g.inks.map(i => i.slice(0, 3)).join('/'))}</span><span class="track"><span class="fill" style="display:block;width:${(g.n / max * 100).toFixed(1)}%"></span></span><span style="font-variant-numeric:tabular-nums;font-size:.86rem">${pct(g.n / total)}</span>`).join('')}</div></div>`;
+      ${later ? `<td class="num">${g.later} · ${pct(g.later / g.n, 0)}</td>` : ''}${m.cutPhase ? `<td class="num">${g.cut ? `${g.cut} · ${pct(g.cut / g.n, 0)}` : ''}</td>` : ''}<td style="white-space:nowrap">${bestCell(g.best)}</td></tr>`; }).join('')}</tbody></table></div>`;
+  // Field by inks: everyone who played (drops stay counted), or, once it's
+  // paired, just the players who made the second Swiss phase (Day 2).
+  const total2 = gs.reduce((s, g) => s + g.later, 0);
+  const day2 = state.field === 'day2' && total2 > 0;
+  const shown = day2 ? gs.filter(g => g.later).sort((a, b) => b.later - a.later) : gs;
+  const val = g => day2 ? g.later : g.n, den = day2 ? total2 : total, top1 = val(shown[0] || {}) || 1;
+  const shift = g => { const d = (g.later / total2 - g.n / total) * 100; return `<small style="color:var(--muted)" title="Change from the whole field's share">${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)}</small>`; };
+  const fieldPills = total2 ? `<div class="pills"><button class="pill" data-field="all" aria-pressed="${!day2}">Whole field</button><button class="pill" data-field="day2" aria-pressed="${day2}">${esc(laterName)}</button></div>` : '';
+  const bars = `<div class="card pad"><div class="bar" style="justify-content:space-between;margin:0 0 8px;flex-wrap:wrap;gap:8px"><h3 class="sec" style="margin:0">${day2 ? `${esc(laterName)} field by inks · ${total2} players` : `Field by inks · ${total} players${later && laterN ? ` · ${laterN} made ${esc(laterName)}` : ''}`}</h3>${fieldPills}</div><div class="metabars">${shown.map(g =>
+    `<span style="font-size:.84rem;white-space:nowrap">${inkDots(g.inks)} ${esc(g.inks.map(i => i.slice(0, 3)).join('/'))}</span><span class="track"><span class="fill" style="display:block;width:${(val(g) / top1 * 100).toFixed(1)}%"></span></span><span style="font-variant-numeric:tabular-nums;font-size:.86rem;white-space:nowrap">${pct(val(g) / den)}${day2 ? ' ' + shift(g) : ''}</span>`).join('')}</div>${day2 ? `<p class="note" style="margin:8px 0 0">Share of the ${esc(laterName)} field, and the change in points from each pair's share of the whole field.</p>` : ''}</div>`;
   // Matchup matrix: the most played ink pairs, row's win rate against column.
   const top = gs.slice(0, 12).map(g => g.key);
   const cell = new Map();
@@ -840,7 +850,7 @@ document.addEventListener('click', e => {
     if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
     return;
   }
-  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-close],#scrim');
+  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-close],#scrim');
   if (!t) return;
   if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
   if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, br: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
@@ -848,6 +858,7 @@ document.addEventListener('click', e => {
   if (t.dataset.r != null) return go({ r: +t.dataset.r });
   if (t.dataset.br != null) { state.br = +t.dataset.br; return render(); }
   if (t.dataset.mx) { state.mx = t.dataset.mx; return render(); }
+  if (t.dataset.field) { state.field = t.dataset.field; return render(); }
   if (t.dataset.p) return go({ p: t.dataset.p });
 });
 document.addEventListener('change', e => {
