@@ -515,7 +515,7 @@ function meta() {
       <td>${inkDots(g.inks)} ${esc(g.inks.join(' / '))}</td><td class="num">${g.n}</td><td class="num">${pct(g.n / total)}</td>
       <td class="num">${recStr(g)}</td><td class="num">${mt ? pct(g.W / mt) : '–'}</td><td class="num">${gm ? pct(g.gW / gm) : '–'}</td>
       ${later ? `<td class="num">${g.later} · ${pct(g.later / g.n, 0)}</td>` : ''}${m.cutPhase ? `<td class="num">${g.cut ? `${g.cut} · ${pct(g.cut / g.n, 0)}` : ''}</td>` : ''}</tr>`; }).join('')}</tbody></table></div>`;
-  const bars = `<div class="card pad"><h3 class="sec">Field by inks · ${total} players${later ? ` · ${laterN} made ${esc(laterName)}` : ''}</h3><div class="metabars">${gs.slice(0, 14).map(g =>
+  const bars = `<div class="card pad"><h3 class="sec">Field by inks · ${total} players${later ? ` · ${laterN} made ${esc(laterName)}` : ''}</h3><div class="metabars">${gs.map(g =>
     `<span style="font-size:.84rem;white-space:nowrap">${inkDots(g.inks)} ${esc(g.inks.map(i => i.slice(0, 3)).join('/'))}</span><span class="track"><span class="fill" style="display:block;width:${(g.n / max * 100).toFixed(1)}%"></span></span><span style="font-variant-numeric:tabular-nums;font-size:.86rem">${pct(g.n / total)}</span>`).join('')}</div></div>`;
   // Matchup matrix: the most played ink pairs, row's win rate against column.
   const top = gs.slice(0, 12).map(g => g.key);
