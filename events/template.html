@@ -348,9 +348,13 @@ function model(div) {
     const p = get(row[0]); if (!p) continue;
     p.st = { rank: row[1], W: row[2], L: row[3], D: row[4], pts: row[5], omw: row[6], gw: row[7], ogw: row[8], dropped: !!row[9] };
   }
-  // Rank by Play Hub's standings; players without one go after, by points.
+  // Rank by Play Hub's standings; players without one go after, by points. Once a round has fully
+  // reported but Play Hub hasn't posted its standings, points are ahead of those ranks: go by points,
+  // then the last ranks, and number the places ourselves (p.rank) until the new standings arrive.
   const pts = p => p.rec.W * 3 + p.rec.D;
-  const ranked = [...players.values()].sort((a, b) => (a.st?.rank ?? 1e9) - (b.st?.rank ?? 1e9) || pts(b) - pts(a) || a.name.localeCompare(b.name));
+  const newer = !!st && settled > st.round;
+  const ranked = [...players.values()].sort((a, b) => (newer ? pts(b) - pts(a) : 0) || (a.st?.rank ?? 1e9) - (b.st?.rank ?? 1e9) || pts(b) - pts(a) || a.name.localeCompare(b.name));
+  ranked.forEach((p, i) => { p.rank = newer ? i + 1 : p.st?.rank ?? null; });
   // Top cut finishes.
   // The top cut phase is on Play Hub from the start, so it's known before it's paired.
   const elimPhases = div.phases.map((p, i) => p.elim ? i : -1).filter(i => i >= 0);
@@ -376,7 +380,7 @@ function model(div) {
   const d1End = d1 && d1.length >= swissPhases[0].planned ? d1[d1.length - 1].i : null;
   if (!day2.size && META.kind === 'dlc' && swissPhases[0]?.planned === 8 && d1End != null && settled >= d1End)
     for (const p of players.values()) if (pts(p) >= DAY2_POINTS && !p.st?.dropped) day2.add(p);
-  return { div, players, get, rounds, matches, ranked, st, settled, live, recThrough, cutRounds, cutPhase, hasInks, played, swissPhases, day2, seeds: div.seeds || {} };
+  return { div, players, get, rounds, matches, ranked, st, newer, settled, live, recThrough, cutRounds, cutPhase, hasInks, played, swissPhases, day2, seeds: div.seeds || {} };
 }
 const MODELS = D.divisions.map(model);
 
@@ -445,12 +449,12 @@ function standings() {
   const inkF = m.hasInks && pairN.has(state.ink) ? state.ink : '';
   const rows = m.ranked.filter(p => matchesQ(p) && (!inkF || p.inkKey === inkF));
   const stRound = m.st ? m.rounds[m.st.round] : null;
-  const newer = stRound && m.settled > stRound.i;
+  const newer = m.newer;
   const cuts = new Set(m.div.phases.filter(p => p.cut).map(p => p.cut));
   const started = m.matches.length > 0;
   const head = !started
     ? `<p class="note">${m.ranked.length} registered${m.div.capacity ? ` of ${m.div.capacity}` : ''}. Pairings and standings appear here once round 1 starts.</p>`
-    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records include top cut.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `; records include results through ${m.rounds[m.settled].label.toLowerCase()}` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`
+    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records include top cut.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `, reordered by points through ${m.rounds[m.settled].label.toLowerCase()}; places and tiebreakers update when Play Hub posts new standings` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`
     + (m.hasInks && pairN.size ? `<div class="bar" style="margin:0 0 10px"><label style="font-size:.9rem;color:var(--muted)">Ink pair
       <select class="inksel" id="inksel"><option value="">All ink pairs</option>${[...pairN].sort((a, b) => b[1] - a[1]).map(([k, n]) =>
         `<option value="${esc(k)}"${k === inkF ? ' selected' : ''}>${esc(k.split('/').join(' / '))} (${n})</option>`).join('')}</select></label>
@@ -460,9 +464,9 @@ function standings() {
   const ink = m.hasInks;
   const body = rows.map(p => {
     const s = p.st, r = started ? p.rec : null;
-    const cut = !q && !inkF && s && cuts.has(s.rank);
+    const cut = !q && !inkF && cuts.has(p.rank);
     return `<tr class="row${cut ? ' cutline' : ''}" data-p="${p.uid}">
-      <td class="num">${s?.rank ?? '–'}</td>${inkF ? `<td class="num">${pairRank.get(p)}</td>` : ''}
+      <td class="num">${p.rank ?? '–'}</td>${inkF ? `<td class="num">${pairRank.get(p)}</td>` : ''}
       <td><span class="who">${avatar(p)}<b>${esc(p.name)}</b>${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</span></td>
       ${ink ? `<td>${inkDots(p.inks)}</td>` : ''}
       ${started ? `<td class="num">${r ? recStr(r) : ''}</td><td class="num">${newer || !s ? r.W * 3 + r.D : s.pts}</td>
@@ -477,9 +481,9 @@ function standings() {
 function side(p, m, right) {
   if (!p) return `<div class="side${right ? ' r' : ''}"><i class="nm" style="color:var(--muted)">${m.bye ? 'Bye' : '—'}</i></div>`;
   const won = m.w === p.uid || (m.bye && p === m.a), lost = m.w && m.w !== p.uid;
-  const mod = M(), rec = mod.recThrough(p, m.r.i - 1);
+  const mod = M(), rec = m.r ? mod.recThrough(p, m.r.i - 1) : p.rec;  // no round: the projected top cut
   // Rank only when the standings are the ones this round was paired from.
-  const s = mod.st && mod.st.round === m.r.i - 1 ? p.st : null;
+  const s = m.r && mod.st && mod.st.round === m.r.i - 1 ? p.st : null;
   return `<div class="side${right ? ' r' : ''}${won ? ' won' : ''}${lost ? ' lost' : ''}">${avatar(p)}
     <span style="min-width:0"><span class="nm"><button class="linkish${hit(p) ? ' me' : ''}" data-p="${p.uid}">${esc(p.name)}</button></span><br>
     <small>${inkDots(p.inks)} ${s?.rank ? '#' + s.rank + ' · ' : ''}${recStr(rec)}</small></span></div>`;
@@ -540,7 +544,7 @@ function meta() {
   const laterName = later ? phaseName(m.swissPhases[1]) : '';
   const laterN = m.day2.size;
   // Best of each ink pair: Play Hub rank once standings exist (else the record), and any top cut finish.
-  const bestCell = b => !b || !(b.st?.rank || b.rec.W + b.rec.L + b.rec.D) ? '' : `<button class="linkish" data-p="${b.uid}">${esc(b.name)}</button> <small style="color:var(--muted)">${b.finish ? esc(b.finish) + ' · ' : b.st?.rank ? '#' + b.st.rank + ' · ' : ''}${recStr(b.rec)}</small>`;
+  const bestCell = b => !b || !(b.rank || b.rec.W + b.rec.L + b.rec.D) ? '' : `<button class="linkish" data-p="${b.uid}">${esc(b.name)}</button> <small style="color:var(--muted)">${b.finish ? esc(b.finish) + ' · ' : b.rank ? '#' + b.rank + ' · ' : ''}${recStr(b.rec)}</small>`;
   // Sortable columns: [key, label, value (null sorts last either way), title, text column?].
   const gamesOf = g => g.gW + g.gL, playedOf = g => g.W + g.L + g.D;
   const cols = [
@@ -552,7 +556,7 @@ function meta() {
     ['game', 'Game %', g => gamesOf(g) ? g.gW / gamesOf(g) : null],
     ...(later ? [['later', laterName, g => g.later, `Share of this ink pair's players who made ${laterName}; sorts by player count`]] : []),
     ...(m.cutPhase ? [['cut', 'Top cut', g => g.cut]] : []),
-    ['best', 'Best', g => g.best?.st?.rank ?? null, 'The highest-ranked player on this ink pair', true],
+    ['best', 'Best', g => g.best?.rank ?? null, 'The highest-ranked player on this ink pair', true],
   ];
   const sort = cols.some(c => c[0] === state.msort?.key) ? state.msort : { key: 'n', dir: -1 };
   const sortVal = cols.find(c => c[0] === sort.key)[2];
@@ -625,7 +629,7 @@ function top() {
     return `<p class="note">Top ${size} single elimination after Swiss. ${!proj.length ? 'The bracket appears once the cut is paired.'
       : swissDone ? `Swiss is over: these ${size} made the cut, in seed order. The bracket appears once it's paired.`
       : `If Swiss ended now, these would make the cut. The bracket appears once it's paired.`}</p>
-      <div class="card">${proj.map(p => `<div class="match" style="grid-template-columns:52px minmax(0,1fr)"><span class="tb">#${p.st.rank}</span>${side(p, { }, false)}</div>`).join('')}</div>`;
+      <div class="card">${proj.map(p => `<div class="match" style="grid-template-columns:52px minmax(0,1fr)"><span class="tb">#${p.rank}</span>${side(p, { }, false)}</div>`).join('')}</div>`;
   }
   const order = bracketOrder(size);
   const pos = p => { const s = p && seedOf(p.uid); return s ? order.indexOf(s) : 1e9; };
@@ -713,9 +717,9 @@ function drawer() {
     <div class="who" style="gap:12px;margin-top:4px">${avatar(p).replace('class="avatar"', 'class="avatar" style="width:48px;height:48px;font-size:1rem"')}<div><h2>${esc(p.name)}</h2>
     <div style="color:var(--muted);font-size:.9rem">${inkDots(p.inks)} ${a.deck ? `<b style="color:var(--text)">${esc(a.deck)}</b> · ` : ''}${esc(p.inks.join(' / '))}${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</div></div></div>
     <div class="stats">
-      <div class="stat"><div class="l">Rank</div><div class="v">${s?.rank ?? '–'}${s?.rank && M().played ? `<small style="color:var(--muted);font-weight:400"> of ${M().played}</small>` : ''}</div></div>
+      <div class="stat"><div class="l">Rank</div><div class="v">${p.rank ?? '–'}${p.rank && M().played ? `<small style="color:var(--muted);font-weight:400"> of ${M().played}</small>` : ''}</div></div>
       <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div>${p.cut.W + p.cut.L + p.cut.D ? `<div class="l" style="text-transform:none;letter-spacing:0;white-space:nowrap">Swiss ${recStr(p.swiss)}<br>Top cut ${recStr(p.cut)}</div>` : ''}</div>
-      <div class="stat"><div class="l">Points</div><div class="v">${s?.pts ?? p.rec.W * 3 + p.rec.D}</div></div>
+      <div class="stat"><div class="l">Points</div><div class="v">${M().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts}</div></div>
       <div class="stat"><div class="l">OMW</div><div class="v">${pct(s?.omw)}</div></div>
       <div class="stat"><div class="l">GW</div><div class="v">${pct(s?.gw)}</div></div>
       <div class="stat"><div class="l">OGW</div><div class="v">${pct(s?.ogw)}</div></div>
@@ -729,7 +733,7 @@ function drawer() {
       const ri = x.m.r.i, pd = a.pd?.[ri], arch = a.a?.[ri] || '';
       return `<div class="run">
       <div class="rd">${esc(x.m.r.short)}${x.m.table != null ? `<small>T${x.m.table}</small>` : ''}</div>
-      <div class="op">${x.opp ? `<button class="linkish" data-p="${x.opp.uid}">${esc(x.opp.name)}</button>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}<div class="om">${inkDots(x.opp.inks)} <small>${x.opp.st?.rank ? '#' + x.opp.st.rank + ' · ' : ''}${recStr(x.opp.rec)}</small></div>` : `<i>Bye</i>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}`}
+      <div class="op">${x.opp ? `<button class="linkish" data-p="${x.opp.uid}">${esc(x.opp.name)}</button>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}<div class="om">${inkDots(x.opp.inks)} <small>${x.opp.rank ? '#' + x.opp.rank + ' · ' : ''}${recStr(x.opp.rec)}</small></div>` : `<i>Bye</i>${x.m.feature ? ' <span class="tag">Feature</span>' : ''}`}
         ${!sharing && (pd || arch) ? `<div class="annv">${pd ? `<span class="tag pd">${pd === 'P' ? 'On the play' : 'On the draw'}</span> ` : ''}${esc(arch)}</div>` : ''}
         ${sharing && x.opp ? `<div class="ann"><span class="seg" role="group" aria-label="Game 1">${['P', 'D'].map(k =>
           `<button type="button" data-pd="${k}" data-ri="${ri}" aria-pressed="${pd === k}">${k === 'P' ? 'Play' : 'Draw'}</button>`).join('')}</span>
@@ -821,8 +825,8 @@ async function runCard(p, a) {
   const pdRec = { P: { W: 0, L: 0, D: 0 }, D: { W: 0, L: 0, D: 0 } };
   for (const x of res) { const k = a.pd?.[x.m.r.i]; if (k && x.out) pdRec[k][x.out]++; }
   const hasPD = res.some(x => a.pd?.[x.m.r.i] && x.out);
-  const boxes = [['Rank', s?.rank ? '#' + s.rank : '–', s?.rank && M().played ? `/ ${M().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
-    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(s?.pts ?? p.rec.W * 3 + p.rec.D)]];
+  const boxes = [['Rank', p.rank ? '#' + p.rank : '–', p.rank && M().played ? `/ ${M().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
+    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(M().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts)]];
   const bw = (W - 2 * P - 3 * 14) / 4;
   boxes.forEach(([l, v, sub], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
     if ('letterSpacing' in g) g.letterSpacing = '2px'; T(l.toUpperCase(), x + 18, 346, '600 18px Inter', MUTED, bw - 30); if ('letterSpacing' in g) g.letterSpacing = '0px';
