@@ -130,7 +130,9 @@ tr.cutline td { border-bottom: 2px dashed var(--gold); }
 .match .side.won .nm { font-weight: 700; }
 .match .side .nm .linkish { color: inherit; font-weight: inherit; }
 .match .side.lost .nm { color: var(--muted); }
-.match .side .nm .linkish.me, .bk-p .linkish.me { color: var(--gold); font-weight: 700; }
+/* Search matches are only italic here, so bold (won) and grey (lost) still show the result. */
+.match .side .nm .linkish.me { font-style: italic; }
+.bk-p .linkish.me { color: var(--gold); font-weight: 700; }
 .match .side small { color: var(--muted); font-size: .76rem; }
 @media (max-width: 640px) { .match { grid-template-columns: 34px minmax(0,1fr) 44px minmax(0,1fr); padding: 8px 8px; } .match .avatar { display: none; } }
 /* meta */
