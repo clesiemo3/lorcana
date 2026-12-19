@@ -197,7 +197,7 @@ win = 2000
 loss = 1000
 day2 = { day = "sun", time = "11:00", hours = 4, label = "Top 8" }
 prizes = ["Swiss rounds depend on enrollment (6 assumed)", "Top 8 on Sunday 11:00 AM: Syndrome playmat"]
-playhub = ""
+playhub = "https://tcg.ravensburgerplay.com/events/1329465"
 
 # ---- Friday -----------------------------------------------------------------
 
@@ -259,6 +259,7 @@ rounds = 3
 bo = 1
 part = 1800
 win = 1000
+playhub = "https://tcg.ravensburgerplay.com/events/1323707"
 
 [[side]]
 id = "f5"
@@ -406,6 +407,7 @@ bo = 1
 part = 600
 win = 1000
 packs = 4
+playhub = "https://tcg.ravensburgerplay.com/events/1329444"
 
 # ---- Saturday ---------------------------------------------------------------
 
@@ -469,7 +471,6 @@ bo = 3
 part = 1600
 win = 1000
 packs = 16
-playhub = "https://tcg.ravensburgerplay.com/events/1323699"
 
 [[side]]
 id = "s5"
@@ -484,6 +485,7 @@ bo = 3
 part = 1200
 win = 1000
 packs = 24
+playhub = "https://tcg.ravensburgerplay.com/events/1329437"
 
 [[side]]
 id = "s6"
@@ -616,6 +618,7 @@ rounds = 4
 bo = 3
 part = 2000
 win = 2000
+playhub = "https://tcg.ravensburgerplay.com/events/1329442"
 
 [[side]]
 id = "s15"

@@ -72,6 +72,7 @@ divisions = [
   { id = 1323660, name = "Main Event 1" },
   { id = 1325863, name = "Main Event 2" },
   { id = 1325866, name = "CCQ" },
+  { id = 1329465, name = "Youth 13–17" },
 ]
-pending = ["Youth 13–17", "Youth 8–12"]
+pending = ["Youth 8–12"]
 side = "side/dlc-tampa-2026.toml"
