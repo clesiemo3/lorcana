@@ -57,6 +57,15 @@ table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; background: var(--surface); position: sticky; top: 0; z-index: 1; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+/* Sortable headers: the arrow has its own space, so labels never move or overlap it. It sits left of
+   a right-aligned label, which keeps the label lined up with its numbers. */
+.sort { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; margin: 0; padding: 4px 0; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; white-space: nowrap; cursor: pointer; }
+.num .sort { flex-direction: row-reverse; }
+.sort::after { content: ''; flex: none; width: 8px; height: 5px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: 0; }
+.sort:hover, th[aria-sort] .sort { color: var(--text); }
+.sort:hover::after { opacity: .35; }
+th[aria-sort] .sort::after { opacity: 1; }
+th[aria-sort="descending"] .sort::after { transform: rotate(180deg); }
 tbody tr.row { cursor: pointer; }
 tbody tr.row:hover td { background: var(--surface-2); }
 tr.hit td { background: var(--hit); }
@@ -375,7 +384,7 @@ const MODELS = D.divisions.map(model);
 // The Ticket planner (events/planner.js) is inlined only for events with side events.
 const PLAN = window.Planner || null;
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Meta'], ['top', 'Top cut'], ['plan', 'Ticket planner'], ['watch', 'Watch']];
-const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', ink: '', feature: false };
+const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', msort: null, ink: '', feature: false };
 const M = () => MODELS[state.div];
 // With no Play Hub divisions yet, M() is undefined and only the planner and streams show.
 const tabsFor = m => TABS.filter(([k]) => (k === 'standings' && m) || (k === 'pairings' && m?.matches.length)
@@ -532,10 +541,29 @@ function meta() {
   const laterN = m.day2.size;
   // Best of each ink pair: Play Hub rank once standings exist (else the record), and any top cut finish.
   const bestCell = b => !b || !(b.st?.rank || b.rec.W + b.rec.L + b.rec.D) ? '' : `<button class="linkish" data-p="${b.uid}">${esc(b.name)}</button> <small style="color:var(--muted)">${b.finish ? esc(b.finish) + ' · ' : b.st?.rank ? '#' + b.st.rank + ' · ' : ''}${recStr(b.rec)}</small>`;
-  const table = `<div class="card scroll"><table><thead><tr><th>Inks</th><th class="num">Players</th><th class="num">Share</th>
-      <th class="num" title="Swiss matches against other ink pairs (mirrors left out)">Matches</th><th class="num">Win %</th><th class="num">Game %</th>
-      ${later ? `<th class="num" title="Share of this ink pair's players who made ${esc(laterName)}">${esc(laterName)}</th>` : ''}${m.cutPhase ? '<th class="num">Top cut</th>' : ''}<th title="The highest-ranked player on this ink pair">Best</th></tr></thead>
-    <tbody>${gs.map(g => { const mt = g.W + g.L + g.D, gm = g.gW + g.gL; return `<tr>
+  // Sortable columns: [key, label, value (null sorts last either way), title, text column?].
+  const gamesOf = g => g.gW + g.gL, playedOf = g => g.W + g.L + g.D;
+  const cols = [
+    ['inks', 'Inks', g => g.inks.join(' / '), '', true],
+    ['n', 'Players', g => g.n],
+    ['share', 'Share', g => g.n],
+    ['matches', 'Matches', playedOf, 'Swiss matches against other ink pairs (mirrors left out); sorts by how many were played'],
+    ['win', 'Win %', g => playedOf(g) ? g.W / playedOf(g) : null],
+    ['game', 'Game %', g => gamesOf(g) ? g.gW / gamesOf(g) : null],
+    ...(later ? [['later', laterName, g => g.later, `Share of this ink pair's players who made ${laterName}; sorts by player count`]] : []),
+    ...(m.cutPhase ? [['cut', 'Top cut', g => g.cut]] : []),
+    ['best', 'Best', g => g.best?.st?.rank ?? null, 'The highest-ranked player on this ink pair', true],
+  ];
+  const sort = cols.some(c => c[0] === state.msort?.key) ? state.msort : { key: 'n', dir: -1 };
+  const sortVal = cols.find(c => c[0] === sort.key)[2];
+  const sorted = [...gs].sort((a, b) => {
+    const x = sortVal(a), y = sortVal(b);
+    if (x == null || y == null) return (x == null) - (y == null);
+    return sort.dir * (typeof x === 'string' ? x.localeCompare(y) : x - y);
+  });
+  const table = `<div class="card scroll"><table><thead><tr>${cols.map(([k, label, , title, text]) =>
+      `<th${text ? '' : ' class="num"'}${k === sort.key ? ` aria-sort="${sort.dir > 0 ? 'ascending' : 'descending'}"` : ''}${title ? ` title="${esc(title)}"` : ''}><button class="sort" data-msort="${k}" data-dir="${k === sort.key ? -sort.dir : 1}">${esc(label)}</button></th>`).join('')}</tr></thead>
+    <tbody>${sorted.map(g => { const mt = g.W + g.L + g.D, gm = g.gW + g.gL; return `<tr>
       <td>${inkDots(g.inks)} ${esc(g.inks.join(' / '))}</td><td class="num">${g.n}</td><td class="num">${pct(g.n / total)}</td>
       <td class="num">${recStr(g)}</td><td class="num">${mt ? pct(g.W / mt) : '–'}</td><td class="num">${gm ? pct(g.gW / gm) : '–'}</td>
       ${later ? `<td class="num">${g.later} · ${pct(g.later / g.n, 0)}</td>` : ''}${m.cutPhase ? `<td class="num">${g.cut ? `${g.cut} · ${pct(g.cut / g.n, 0)}` : ''}</td>` : ''}<td style="white-space:nowrap">${bestCell(g.best)}</td></tr>`; }).join('')}</tbody></table></div>`;
@@ -872,7 +900,7 @@ document.addEventListener('click', e => {
     if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
     return;
   }
-  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-inkclear],[data-close],#scrim');
+  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-msort],[data-inkclear],[data-close],#scrim');
   if (!t) return;
   if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
   if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, br: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
@@ -881,6 +909,15 @@ document.addEventListener('click', e => {
   if (t.dataset.br != null) { state.br = +t.dataset.br; return render(); }
   if (t.dataset.mx) { state.mx = t.dataset.mx; return render(); }
   if (t.dataset.field) { state.field = t.dataset.field; return render(); }
+  if (t.dataset.msort) {
+    // Redrawing would lose the table's sideways scroll (phones) and the keyboard focus.
+    const x = t.closest('.scroll').scrollLeft;
+    state.msort = { key: t.dataset.msort, dir: +t.dataset.dir };
+    render();
+    const b = document.querySelector(`[data-msort="${state.msort.key}"]`);
+    b.closest('.scroll').scrollLeft = x; b.focus({ preventScroll: true });
+    return;
+  }
   if (t.dataset.inkclear) { state.ink = ''; writeHash(false); return render(); }
   if (t.dataset.p) return go({ p: t.dataset.p });
 });
