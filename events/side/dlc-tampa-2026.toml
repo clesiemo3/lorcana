@@ -180,7 +180,7 @@ win = 2000
 loss = 1000
 day2 = { day = "sun", time = "11:00", hours = 4, label = "Top 8" }
 prizes = ["Swiss rounds depend on enrollment (6 assumed)", "Top 8 on Sunday 11:00 AM: Syndrome playmat"]
-playhub = ""
+playhub = "https://tcg.ravensburgerplay.com/events/1329467"
 
 [[side]]
 id = "y2"
