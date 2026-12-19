@@ -97,6 +97,7 @@ tr.cutline td { border-bottom: 2px dashed var(--gold); }
 .seg button { border: 0; background: var(--surface); padding: 5px 11px; font-size: .8rem; font-weight: 600; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.inksel { padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; max-width: 100%; }
 .arch { flex: 1 1 140px; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: .86rem; }
 .btn { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: .9rem; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
@@ -110,7 +111,7 @@ tr.cutline td { border-bottom: 2px dashed var(--gold); }
   html { font-size: 15px; } body { font-size: 14px; }
   .wrap { padding: 12px 12px 56px; }
   /* iOS zooms into inputs smaller than 16px and stays zoomed */
-  .search, .arch { font-size: 16px; }
+  .search, .arch, .inksel { font-size: 16px; }
   table { font-size: .86rem; } th, td { padding: 6px 7px; }
   .who { gap: 7px; } .who b { max-width: 42vw; } td .avatar { width: 22px; height: 22px; }
   .drawer { padding: 12px 12px 32px; }
@@ -364,7 +365,7 @@ const MODELS = D.divisions.map(model);
 // The Ticket planner (events/planner.js) is inlined only for events with side events.
 const PLAN = window.Planner || null;
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Meta'], ['top', 'Top cut'], ['plan', 'Ticket planner'], ['watch', 'Watch']];
-const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', feature: false };
+const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', ink: '', feature: false };
 const M = () => MODELS[state.div];
 // With no Play Hub divisions yet, M() is undefined and only the planner and streams show.
 const tabsFor = m => TABS.filter(([k]) => (k === 'standings' && m) || (k === 'pairings' && m?.matches.length)
@@ -379,6 +380,7 @@ function readHash() {
   state.tab = tabs.includes(h.get('tab')) ? h.get('tab') : homeTab();
   if (PLAN && h.get('s')) PLAN.fromHash(h.get('s'));
   if (h.has('q')) state.q = h.get('q');
+  state.ink = h.get('ink') || '';
   state.p = h.get('p'); state.r = h.has('r') ? +h.get('r') : null;
 }
 function writeHash(push) {
@@ -388,6 +390,7 @@ function writeHash(push) {
   if (state.tab === 'plan') h.set('s', PLAN.code());
   if (state.tab === 'pairings' && state.r != null) h.set('r', state.r);
   if (state.p) h.set('p', state.p);
+  if (state.ink && state.tab === 'standings') h.set('ink', state.ink);
   const s = '#' + h.toString();
   if (s === location.hash || (s === '#' && !location.hash)) return;
   history[push ? 'pushState' : 'replaceState'](null, '', s === '#' ? location.pathname + location.search : s);
@@ -417,21 +420,30 @@ function renderTabs() {
 
 function standings() {
   const m = M(), q = qn();
-  const rows = m.ranked.filter(matchesQ);
+  // Ink pair filter: each player's place among players on the same pair (dropped players keep theirs).
+  const pairN = new Map(), pairRank = new Map();
+  for (const p of m.ranked) if (p.inkKey) { const n = (pairN.get(p.inkKey) || 0) + 1; pairN.set(p.inkKey, n); pairRank.set(p, n); }
+  const inkF = m.hasInks && pairN.has(state.ink) ? state.ink : '';
+  const rows = m.ranked.filter(p => matchesQ(p) && (!inkF || p.inkKey === inkF));
   const stRound = m.st ? m.rounds[m.st.round] : null;
   const newer = stRound && m.settled > stRound.i;
   const cuts = new Set(m.div.phases.filter(p => p.cut).map(p => p.cut));
   const started = m.matches.length > 0;
   const head = !started
     ? `<p class="note">${m.ranked.length} registered${m.div.capacity ? ` of ${m.div.capacity}` : ''}. Pairings and standings appear here once round 1 starts.</p>`
-    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records include top cut.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `; records include results through ${m.rounds[m.settled].label.toLowerCase()}` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`;
+    : `<p class="note">${m.div.status === 'complete' ? 'Final standings from Play Hub; records include top cut.' : stRound ? `Play Hub standings after ${stRound.label.toLowerCase()}${newer ? `; records include results through ${m.rounds[m.settled].label.toLowerCase()}` : ''}.` : 'No standings yet: ordered by match points.'}${m.live ? ` ${esc(m.live.label)} is in progress; its results count once every table reports.` : ''}${cuts.size ? ` Dashed line: top ${[...cuts].join(' / ')} cut.` : ''}${q ? ` · ${rows.length} match “${esc(state.q.trim())}”.` : ''}</p>`
+    + (m.hasInks && pairN.size ? `<div class="bar" style="margin:0 0 10px"><label style="font-size:.9rem;color:var(--muted)">Ink pair
+      <select class="inksel" id="inksel"><option value="">All ink pairs</option>${[...pairN].sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+        `<option value="${esc(k)}"${k === inkF ? ' selected' : ''}>${esc(k.split('/').join(' / '))} (${n})</option>`).join('')}</select></label>
+      ${inkF ? `<span style="font-size:.9rem">${inkDots(inkF.split('/'))} ${pairN.get(inkF)} players · <button class="linkish" data-inkclear="1">Show all</button></span>` : ''}</div>` : '');
+  if (!rows.length && inkF) return `${head}<div class="card"><p class="empty">No ${esc(inkF.split('/').join(' / '))} players match “${esc(state.q.trim())}”.</p></div>`;
   if (!rows.length) return `${head}<div class="card"><p class="empty">No players match “${esc(state.q.trim())}”.</p></div>`;
   const ink = m.hasInks;
   const body = rows.map(p => {
     const s = p.st, r = started ? p.rec : null;
-    const cut = !q && s && cuts.has(s.rank);
+    const cut = !q && !inkF && s && cuts.has(s.rank);
     return `<tr class="row${cut ? ' cutline' : ''}" data-p="${p.uid}">
-      <td class="num">${s?.rank ?? '–'}</td>
+      <td class="num">${s?.rank ?? '–'}</td>${inkF ? `<td class="num">${pairRank.get(p)}</td>` : ''}
       <td><span class="who">${avatar(p)}<b>${esc(p.name)}</b>${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</span></td>
       ${ink ? `<td>${inkDots(p.inks)}</td>` : ''}
       ${started ? `<td class="num">${r ? recStr(r) : ''}</td><td class="num">${newer || !s ? r.W * 3 + r.D : s.pts}</td>
@@ -439,7 +451,7 @@ function standings() {
     </tr>`;
   }).join('');
   return `${head}<div class="card scroll"><table>
-    <thead><tr><th class="num">#</th><th>Player</th>${ink ? '<th>Inks</th>' : ''}${started ? '<th class="num">Record</th><th class="num">Pts</th><th class="num" title="Opponents\' match win %">OMW</th><th class="num" title="Game win %">GW</th><th class="num" title="Opponents\' game win %">OGW</th>' : ''}</tr></thead>
+    <thead><tr><th class="num">#</th>${inkF ? '<th class="num" title="Place among players on this ink pair">Pair #</th>' : ''}<th>Player</th>${ink ? '<th>Inks</th>' : ''}${started ? '<th class="num">Record</th><th class="num">Pts</th><th class="num" title="Opponents\' match win %">OMW</th><th class="num" title="Game win %">GW</th><th class="num" title="Opponents\' game win %">OGW</th>' : ''}</tr></thead>
     <tbody>${body}</tbody></table></div>`;
 }
 
@@ -850,7 +862,7 @@ document.addEventListener('click', e => {
     if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
     return;
   }
-  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-close],#scrim');
+  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-inkclear],[data-close],#scrim');
   if (!t) return;
   if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
   if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, br: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
@@ -859,10 +871,12 @@ document.addEventListener('click', e => {
   if (t.dataset.br != null) { state.br = +t.dataset.br; return render(); }
   if (t.dataset.mx) { state.mx = t.dataset.mx; return render(); }
   if (t.dataset.field) { state.field = t.dataset.field; return render(); }
+  if (t.dataset.inkclear) { state.ink = ''; writeHash(false); return render(); }
   if (t.dataset.p) return go({ p: t.dataset.p });
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'feat') { state.feature = e.target.checked; render(); }
+  if (e.target.id === 'inksel') { state.ink = e.target.value; writeHash(false); render(); }
   const p = state.p && M()?.players.get(state.p);
   if (e.target.id === 'shnames' && p) { const a = ANN.get(p); a.names = e.target.checked; ANN.set(p, a); queueCard(0); }
   if (e.target.dataset.arch != null || e.target.id === 'shdeck') ANN.remember(e.target.value);
