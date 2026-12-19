@@ -223,6 +223,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PIC = 'https://storage.googleapis.com/spicerack_media/game_images/1_disney-lorcana/profile/';
 const BYE = 1, DRAW = 2, DLOSS = 4, FEATURE = 8, DONE = 16;
+const DAY2_POINTS = 18;  // a DLC's Day 2 cut, in match points
 const pct = (x, d = 1) => x == null ? '–' : (x * 100).toFixed(d) + '%';
 // Game scores get thin spaces round the dash; in Inter it nearly touches the digits.
 const gameStr = (a, b) => `${a}\u2009–\u2009${b}`;
@@ -358,7 +359,15 @@ function model(div) {
   // Players who were paired at least once (byes and no-show losses count); sign-ups who never came don't.
   const played = [...players.values()].filter(p => p.res.length).length;
   const swissPhases = div.phases.map((p, i) => ({ ...p, i })).filter(p => !p.elim);
-  return { div, players, get, rounds, matches, ranked, st, settled, live, recThrough, cutRounds, cutPhase, hasInks, played, swissPhases, seeds: div.seeds || {} };
+  // Who made the second Swiss phase (Day 2): whoever is paired in it. Until it's paired, a DLC's
+  // cut of 18 match points, once every result of Day 1's last round is in (dropped players left out).
+  const later = swissPhases[1];
+  const day2 = new Set(later ? [...players.values()].filter(p => p.res.some(x => x.m.r.phase === later.i)) : []);
+  const d1 = later && rounds.filter(r => r.phase === swissPhases[0].i);
+  const d1End = d1 && d1.length >= swissPhases[0].planned ? d1[d1.length - 1].i : null;
+  if (!day2.size && META.kind === 'dlc' && swissPhases[0]?.planned === 8 && d1End != null && settled >= d1End)
+    for (const p of players.values()) if (pts(p) >= DAY2_POINTS && !p.st?.dropped) day2.add(p);
+  return { div, players, get, rounds, matches, ranked, st, settled, live, recThrough, cutRounds, cutPhase, hasInks, played, swissPhases, day2, seeds: div.seeds || {} };
 }
 const MODELS = D.divisions.map(model);
 
@@ -509,7 +518,7 @@ function meta() {
     if (!p.inks.length) continue;
     const g = groups.get(p.inkKey) || { key: p.inkKey, inks: p.inks, n: 0, W: 0, L: 0, D: 0, gW: 0, gL: 0, later: 0, cut: 0 };
     g.n++; g.best ||= p; groups.set(p.inkKey, g);
-    if (m.swissPhases.length > 1 && p.res.some(x => x.m.r.phase > m.swissPhases[0].i && !x.m.r.ph.elim)) g.later++;
+    if (m.day2.has(p)) g.later++;
     if (p.finish) g.cut++;
     for (const x of p.res) {
       if (!x.opp || !x.out || x.opp.inkKey === p.inkKey || x.m.r.ph.elim) continue;
@@ -520,7 +529,7 @@ function meta() {
   const max = gs[0]?.n || 1;
   const later = m.swissPhases.length > 1;
   const laterName = later ? phaseName(m.swissPhases[1]) : '';
-  const laterN = later ? m.ranked.filter(p => p.res.some(x => x.m.r.phase === m.swissPhases[1].i)).length : 0;
+  const laterN = m.day2.size;
   // Best of each ink pair: Play Hub rank once standings exist (else the record), and any top cut finish.
   const bestCell = b => !b || !(b.st?.rank || b.rec.W + b.rec.L + b.rec.D) ? '' : `<button class="linkish" data-p="${b.uid}">${esc(b.name)}</button> <small style="color:var(--muted)">${b.finish ? esc(b.finish) + ' · ' : b.st?.rank ? '#' + b.st.rank + ' · ' : ''}${recStr(b.rec)}</small>`;
   const table = `<div class="card scroll"><table><thead><tr><th>Inks</th><th class="num">Players</th><th class="num">Share</th>
@@ -530,8 +539,8 @@ function meta() {
       <td>${inkDots(g.inks)} ${esc(g.inks.join(' / '))}</td><td class="num">${g.n}</td><td class="num">${pct(g.n / total)}</td>
       <td class="num">${recStr(g)}</td><td class="num">${mt ? pct(g.W / mt) : '–'}</td><td class="num">${gm ? pct(g.gW / gm) : '–'}</td>
       ${later ? `<td class="num">${g.later} · ${pct(g.later / g.n, 0)}</td>` : ''}${m.cutPhase ? `<td class="num">${g.cut ? `${g.cut} · ${pct(g.cut / g.n, 0)}` : ''}</td>` : ''}<td style="white-space:nowrap">${bestCell(g.best)}</td></tr>`; }).join('')}</tbody></table></div>`;
-  // Field by inks: everyone who played (drops stay counted), or, once it's
-  // paired, just the players who made the second Swiss phase (Day 2).
+  // Field by inks: everyone who played (drops stay counted), or, once
+  // it's known, just the players who made the second Swiss phase (Day 2).
   const total2 = gs.reduce((s, g) => s + g.later, 0);
   const day2 = state.field === 'day2' && total2 > 0;
   const shown = day2 ? gs.filter(g => g.later).sort((a, b) => b.later - a.later) : gs;
