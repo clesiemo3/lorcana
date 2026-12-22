@@ -94,6 +94,9 @@ def team_members_in(client: Client, event_id: int, team_ids: set[int]) -> list[i
 def category(ev: dict) -> str:
     """CHAMPIONSHIP, DLC, LCQ, CCQ, SET (set championship) or LOCAL."""
     cat = categorize(ev.get("name"), ev.get("template_id"))
+    # DLC Tampa's CCQ was set up with the championship template; its name says what it is.
+    if cat == "CHAMPIONSHIP" and categorize(ev.get("name"), None) == "CCQ":
+        return "CCQ"
     if cat != "OTHER":
         return cat
     if "set champ" in (ev.get("name") or "").lower():

@@ -25,6 +25,12 @@ radius_miles = 200
 min_players = 30
 since = "2025-01-01"
 
+[names]
+# Clearer names for events whose Play Hub name doesn't say which one it was,
+# by Play Hub event id. Only a rebuild is needed.
+1323660 = "Disney Lorcana Challenge: Tampa - Main Event 1"
+1325866 = "Disney Lorcana Challenge: Tampa - CCQ (Infinity)"
+
 [[player]]
 id = "jimmy"
 name = "Jimmy"

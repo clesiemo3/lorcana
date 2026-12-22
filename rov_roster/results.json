@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-26",
+ "updated": "2026-12-21",
  "search": {
   "name": "St. Louis",
   "latitude": 38.627,
@@ -15,9 +15,9 @@
    "role": "team",
    "elorcana": "f1431839-8b6e-4aa0-8b65-a56d1ab1012c",
    "elo": {
-    "elo": 1721,
-    "rank": 335,
-    "peak": 1736
+    "elo": 1707,
+    "rank": 440,
+    "peak": 1742
    }
   },
   {
@@ -26,9 +26,9 @@
    "role": "team",
    "elorcana": "a52e5236-23a6-498c-93f8-b51001cf7b99",
    "elo": {
-    "elo": 1608,
-    "rank": 1213,
-    "peak": 1642
+    "elo": 1617,
+    "rank": 1157,
+    "peak": 1675
    }
   },
   {
@@ -37,8 +37,8 @@
    "role": "team",
    "elorcana": "896cbbb6-bb46-42e2-8e18-2f774286ff34",
    "elo": {
-    "elo": 1433,
-    "rank": 12476,
+    "elo": 1456,
+    "rank": 11390,
     "peak": 1482
    }
   },
@@ -48,9 +48,9 @@
    "role": "team",
    "elorcana": "7b039322-8487-4483-aeb0-018c84fc808d",
    "elo": {
-    "elo": 1485,
-    "rank": 7477,
-    "peak": 1537
+    "elo": 1491,
+    "rank": 7430,
+    "peak": 1544
    }
   },
   {
@@ -59,8 +59,8 @@
    "role": "team",
    "elorcana": "715eab71-1b41-4b3e-967b-1884d9c20360",
    "elo": {
-    "elo": 1624,
-    "rank": 974,
+    "elo": 1614,
+    "rank": 1227,
     "peak": 1639
    }
   },
@@ -70,9 +70,9 @@
    "role": "team",
    "elorcana": "b182b56c-a4d0-42e3-8bab-f69dcda1b05e",
    "elo": {
-    "elo": 1504,
-    "rank": 5667,
-    "peak": 1536
+    "elo": 1560,
+    "rank": 2443,
+    "peak": 1573
    }
   },
   {
@@ -81,9 +81,9 @@
    "role": "team",
    "elorcana": "a02efc72-0525-41eb-a17c-5d420a3c9c8b",
    "elo": {
-    "elo": 1672,
-    "rank": 577,
-    "peak": 1713
+    "elo": 1829,
+    "rank": 129,
+    "peak": 1831
    }
   },
   {
@@ -92,8 +92,8 @@
    "role": "management",
    "elorcana": "69a9b188-c3df-41c5-a061-13749730e69e",
    "elo": {
-    "elo": 1405,
-    "rank": 14020,
+    "elo": 1380,
+    "rank": 15382,
     "peak": 1501
    }
   },
@@ -104,7 +104,7 @@
    "elorcana": "d7ade1ff-8d4d-4003-92b5-b182e9757d90",
    "elo": {
     "elo": 1485,
-    "rank": 7435,
+    "rank": 7831,
     "peak": 1502
    }
   }
@@ -829,6 +829,33 @@
    "store": "Impact Gaming Center",
    "location": "49 Ludwig Drive, Fairview Heights, IL, 62208, US",
    "url": "https://tcg.ravensburgerplay.com/events/1035458"
+  },
+  "980288": {
+   "name": "The Collector Store - $5000 Challenge Championship Qualifier",
+   "date": "2026-12-12",
+   "category": "CCQ",
+   "players": 170,
+   "store": "Collector Store LLC",
+   "location": "1106 Jungs Station Road\nST PETERS, MO 63303\nUNITED STATES",
+   "url": "https://tcg.ravensburgerplay.com/events/980288"
+  },
+  "1323660": {
+   "name": "Disney Lorcana Challenge - Friday Main Event 1",
+   "date": "2026-12-18",
+   "category": "DLC",
+   "players": 1516,
+   "store": "Pastimes Events",
+   "location": "333 S Franklin St, Tampa, FL 33602, USA",
+   "url": "https://tcg.ravensburgerplay.com/events/1323660"
+  },
+  "1325866": {
+   "name": "Disney Lorcana Challenge Championship Qualifier (CCQ) - Infinity Constructed",
+   "date": "2026-12-19",
+   "category": "CCQ",
+   "players": 216,
+   "store": "Pastimes Events",
+   "location": "333 S Franklin St, Tampa, FL 33602, USA",
+   "url": "https://tcg.ravensburgerplay.com/events/1325866"
   }
  },
  "results": [
@@ -4705,6 +4732,134 @@
    "last_phase": "Swiss Rounds"
   },
   {
+   "player": "jimmy",
+   "event": "980288",
+   "rank": 38,
+   "wins": 5,
+   "losses": 3,
+   "draws": 0,
+   "games_won": 13,
+   "games_lost": 10,
+   "byes": 0,
+   "swiss_rank": 38,
+   "swiss_record": "5-3-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "andy1",
+   "event": "980288",
+   "rank": 47,
+   "wins": 5,
+   "losses": 3,
+   "draws": 0,
+   "games_won": 13,
+   "games_lost": 9,
+   "byes": 0,
+   "swiss_rank": 47,
+   "swiss_record": "5-3-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "bingbong",
+   "event": "980288",
+   "rank": 79,
+   "wins": 3,
+   "losses": 4,
+   "draws": 1,
+   "games_won": 10,
+   "games_lost": 9,
+   "byes": 0,
+   "swiss_rank": 79,
+   "swiss_record": "3-4-1",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "kirsten",
+   "event": "980288",
+   "rank": 52,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 11,
+   "games_lost": 10,
+   "byes": 0,
+   "swiss_rank": 52,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "kristent",
+   "event": "980288",
+   "rank": 67,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 11,
+   "games_lost": 11,
+   "byes": 0,
+   "swiss_rank": 67,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "teacup",
+   "event": "980288",
+   "rank": 60,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 10,
+   "games_lost": 11,
+   "byes": 0,
+   "swiss_rank": 60,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "andy2",
+   "event": "980288",
+   "rank": 19,
+   "wins": 5,
+   "losses": 2,
+   "draws": 1,
+   "games_won": 12,
+   "games_lost": 6,
+   "byes": 0,
+   "swiss_rank": 19,
+   "swiss_record": "5-2-1",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "mayor",
+   "event": "980288",
+   "rank": 98,
+   "wins": 3,
+   "losses": 5,
+   "draws": 0,
+   "games_won": 7,
+   "games_lost": 12,
+   "byes": 0,
+   "swiss_rank": 98,
+   "swiss_record": "3-5-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
    "player": "kristent",
    "event": "1035458",
    "rank": 20,
@@ -4764,6 +4919,134 @@
    "byes": 0,
    "swiss_rank": 5,
    "swiss_record": "3-1-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "jimmy",
+   "event": "1323660",
+   "rank": 900,
+   "wins": 3,
+   "losses": 3,
+   "draws": 0,
+   "games_won": 9,
+   "games_lost": 6,
+   "byes": 0,
+   "swiss_rank": 900,
+   "swiss_record": "3-3-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "andy1",
+   "event": "1323660",
+   "rank": 461,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 11,
+   "games_lost": 9,
+   "byes": 0,
+   "swiss_rank": 461,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "bingbong",
+   "event": "1323660",
+   "rank": 605,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 10,
+   "games_lost": 10,
+   "byes": 0,
+   "swiss_rank": 605,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "kirsten",
+   "event": "1323660",
+   "rank": 621,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 11,
+   "games_lost": 10,
+   "byes": 0,
+   "swiss_rank": 621,
+   "swiss_record": "4-4-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "kristent",
+   "event": "1323660",
+   "rank": 529,
+   "wins": 4,
+   "losses": 3,
+   "draws": 0,
+   "games_won": 10,
+   "games_lost": 8,
+   "byes": 0,
+   "swiss_rank": 529,
+   "swiss_record": "4-3-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "teacup",
+   "event": "1323660",
+   "rank": 277,
+   "wins": 5,
+   "losses": 3,
+   "draws": 0,
+   "games_won": 12,
+   "games_lost": 9,
+   "byes": 0,
+   "swiss_rank": 277,
+   "swiss_record": "5-3-0",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 1"
+  },
+  {
+   "player": "andy2",
+   "event": "1323660",
+   "rank": 22,
+   "wins": 11,
+   "losses": 3,
+   "draws": 1,
+   "games_won": 23,
+   "games_lost": 12,
+   "byes": 0,
+   "swiss_rank": 22,
+   "swiss_record": "11-3-1",
+   "made_top_cut": false,
+   "top_cut_record": "",
+   "last_phase": "Phase 2"
+  },
+  {
+   "player": "bingbong",
+   "event": "1325866",
+   "rank": 103,
+   "wins": 4,
+   "losses": 4,
+   "draws": 0,
+   "games_won": 12,
+   "games_lost": 10,
+   "byes": 0,
+   "swiss_rank": 103,
+   "swiss_record": "4-4-0",
    "made_top_cut": false,
    "top_cut_record": "",
    "last_phase": "Phase 1"

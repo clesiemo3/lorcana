@@ -114,9 +114,13 @@ def build(out_dir: Path) -> Path:
         r["highlight"] = highlight(ev["category"], ev["players"], r)
         r["score"] = score(ev["category"], ev["players"], r)
 
-    # Profiles come straight from team.toml, so editing them needs no refetch.
+    # Profiles and event names come straight from team.toml, so editing them needs no refetch.
     with open(TEAM, "rb") as f:
-        profiles = {p["id"]: p for p in tomllib.load(f)["player"]}
+        team = tomllib.load(f)
+    profiles = {p["id"]: p for p in team["player"]}
+    for eid, name in team.get("names", {}).items():
+        if eid in data["events"]:
+            data["events"][eid]["name"] = name
     photo_out = out_dir / PHOTO_DIR
 
     def publish(src: Path) -> str:
