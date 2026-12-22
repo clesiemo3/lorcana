@@ -3,6 +3,7 @@
 events.toml lists the events; update.py writes their data to data/<slug>.json.
 Each event page loads <slug>-data.json, and <slug>-version.json says when it
 last changed, so open pages can offer fresh results past GitHub Pages' cache.
+Events with side events also get a Ticket planner page, <slug>-tickets.html.
 Events with `link` (Worlds) only get a card on the hub. Standard library only.
 """
 
@@ -12,12 +13,11 @@ import shutil
 import tomllib
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from events.update import data_path, load_events
 
 HERE = Path(__file__).resolve().parent
-TEMPLATE = HERE / "template.html"
-PLANNER = HERE / "planner.js"
 HUB = HERE / "hub.html"
 SUBDIR = "events"
 KIND = {"ccq": "CCQ", "dlc": "DLC", "worlds": "Worlds"}
@@ -31,16 +31,33 @@ def script_json(obj) -> str:
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
 
+def text(name: str) -> str:
+    return (HERE / name).read_text(encoding="utf-8")
+
+
+def when(ev: dict) -> str:
+    """"Dec 18 – Dec 20, 2026", in the event's time zone."""
+    a, b = (datetime.fromisoformat(ev[k]).astimezone(ZoneInfo(ev.get("timezone") or "UTC")) for k in ("start", "end"))
+    day = f"{b:%b} {b.day}, {b.year}"
+    return day if a.date() == b.date() else f"{a:%b} {a.day} – {day}"
+
+
 def planner(ev: dict) -> str:
-    """The Ticket planner's data and code, for events with side events
-    (events.toml `side = "side/<slug>.toml"`); empty otherwise."""
-    if not ev.get("side"):
-        return ""
+    """The Ticket planner page, for events with side events
+    (events.toml `side = "side/<slug>.toml"`)."""
     with open(HERE / ev["side"], "rb") as f:
         side = tomllib.load(f)
     side.update(slug=ev["slug"], name=ev["name"], location=ev.get("location"))
-    return (f'<script id="side-data" type="application/json">{script_json(side)}</script>\n'
-            f"<script>\n{PLANNER.read_text(encoding='utf-8')}</script>")
+    return (text("planner.html")
+            .replace("__TITLE__", esc(f"{ev['name']} Ticket planner"))
+            .replace("__DESCRIPTION__", esc(f"Plan your {ev['name']} weekend: side events, On Demand runs and main events, with what they cost and pay in Prize Tix."))
+            .replace("__STYLE__", text("style.css"))
+            .replace("__EVENT_HREF__", esc(f"{ev['slug']}.html"))
+            .replace("__EVENT_NAME__", esc(ev["name"]))
+            .replace("__SUB__", esc(" · ".join(x for x in (ev.get("location"), when(ev)) if x)))
+            .replace("__SCROLL__", text("scroll.js"))
+            .replace("__SIDE_JSON__", script_json(side))
+            .replace("__PLANNER__", text("planner.js")))
 
 
 def build(out_dir: Path) -> Path:
@@ -62,15 +79,19 @@ def build(out_dir: Path) -> Path:
             (out / f"{ev['slug']}-version.json").write_text(json.dumps({"updated": data["updated"]}) + "\n", encoding="utf-8")
             meta = {k: ev.get(k) for k in ("slug", "name", "kind", "location", "timezone", "start", "end", "streams", "pending")}
             meta.update(updated=data["updated"], data=f"{ev['slug']}-data.json", version=f"{ev['slug']}-version.json")
+            tickets = f"{ev['slug']}-tickets.html" if ev.get("side") else None
+            meta["tickets"] = tickets
             desc = f"{ev['name']}: live standings, pairings, OMW% and tiebreakers" + (
-                ", ink meta and matchups" if ev.get("kind") == "dlc" else "") + ", with team tag search" + (
-                ", and a Prize Tix planner for side events." if ev.get("side") else ".")
-            page = (TEMPLATE.read_text(encoding="utf-8")
+                ", ink meta and matchups" if ev.get("kind") == "dlc" else "") + ", with team tag search."
+            page = (text("template.html")
                     .replace("__TITLE__", esc(ev["name"]))
                     .replace("__DESCRIPTION__", esc(desc))
-                    .replace("__EVENT_META__", json.dumps(meta, ensure_ascii=False).replace("</", "<\\/"))
-                    .replace("__PLANNER__", planner(ev)))
+                    .replace("__STYLE__", text("style.css"))
+                    .replace("__SCROLL__", text("scroll.js"))
+                    .replace("__EVENT_META__", json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")))
             (out / href).write_text(page, encoding="utf-8")
+            if tickets:
+                (out / tickets).write_text(planner(ev), encoding="utf-8")
         else:
             continue  # no data yet: update.py hasn't fetched it
         players = sum((d.get("players") or 0) for d in data["divisions"]) if data else None
@@ -79,6 +100,7 @@ def build(out_dir: Path) -> Path:
             "start": ev["start"], "end": ev["end"], "tz": ev.get("timezone"), "location": ev.get("location"),
             "players": players, "divisions": [d["name"] for d in data["divisions"]] if data and len(data["divisions"]) > 1 else [],
             "streams": ev.get("streams") or [],
+            "tickets": f"{ev['slug']}-tickets.html" if ev.get("side") and status != "complete" else None,
         })
 
     order = {"live": 0, "upcoming": 1, "complete": 2}

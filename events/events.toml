@@ -12,7 +12,7 @@
 #   streams   [{ name, url }]: Twitch or YouTube links, embedded on the page.
 #   link      an existing page instead of a generated one (Worlds).
 #   pending   division names not on Play Hub yet, shown as "Play Hub soon" placeholders.
-#   side      side events for the Ticket planner tab: side/<slug>.toml (schema in that file).
+#   side      side events for the Ticket planner page (<slug>-tickets.html): side/<slug>.toml (schema in that file).
 #             An event with side events gets a page before it has any Play Hub divisions.
 
 [[event]]

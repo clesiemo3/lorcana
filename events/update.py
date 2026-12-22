@@ -73,6 +73,55 @@ def inks_of(ues: dict) -> str | None:
     return None
 
 
+def standing_uid(s: dict):
+    return (s.get("player") or {}).get("id") or ((s.get("user_event_status") or {}).get("user") or {}).get("id")
+
+
+def eliminated(client: Client, old: dict | None, phases: list, rounds: list, matches: list, complete: bool) -> dict:
+    """Each eliminated player's standing at the end of the round that put them
+    out: {uid: [round index, rank, points, OMW%, GW%, OGW%]}.
+
+    Best of Ink goes by these. Play Hub keeps recalculating an eliminated
+    player's tiebreakers as their opponents play on, so later standings can
+    put two players on the same points in a different order. Swiss puts players
+    out at the end of a phase (the Day 2 or top cut), the top cut when they lose.
+    """
+    if not matches:
+        return {}
+    last: dict[int, int] = {}
+    for m in matches:
+        for uid in m[2:4]:
+            if uid is not None:
+                last[uid] = max(last.get(uid, 0), m[0])
+    lost = {(m[0], uid) for m in matches if m[4] is not None for uid in m[2:4] if uid not in (None, m[4])}
+    phase_end = {r["phase"]: i for i, r in enumerate(rounds)}
+    newest_phase = max(rounds[m[0]]["phase"] for m in matches)
+    ends: dict[int, list] = {}
+    for uid, r in last.items():
+        p = rounds[r]["phase"]
+        if phases[p]["elim"]:
+            out, end = complete or (r, uid) in lost, r
+        else:
+            out, end = complete or p < newest_phase, phase_end[p]
+        if out and rounds[end]["standings"]:
+            ends.setdefault(end, []).append(uid)
+
+    # Standings of a finished round are fetched once, then kept.
+    same = {i for i, r in enumerate((old or {}).get("rounds", [])) if i < len(rounds) and r["id"] == rounds[i]["id"]}
+    kept: dict[int, dict] = {}
+    for uid, row in ((old or {}).get("out") or {}).items():
+        if row[0] in same:
+            kept.setdefault(row[0], {})[uid] = row
+    res = {}
+    for end in sorted(ends):
+        rows = kept.get(end) or {
+            str(standing_uid(s)): [end, s.get("rank"), s.get("match_points"), s.get("opponent_match_win_percentage"),
+                                   s.get("game_win_percentage"), s.get("opponent_game_win_percentage")]
+            for s in client.round_standings(rounds[end]["id"])}
+        res.update({str(uid): rows[str(uid)] for uid in ends[end] if str(uid) in rows})
+    return res
+
+
 def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | None:
     try:
         ev = client.event(div["id"])
@@ -141,7 +190,7 @@ def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | N
         if swiss:
             cut = phases[first_elim]["cut"] or 8
             for s in client.round_standings(swiss[-1]["id"]):
-                uid = (s.get("player") or {}).get("id") or ((s.get("user_event_status") or {}).get("user") or {}).get("id")
+                uid = standing_uid(s)
                 if s.get("rank") and s["rank"] <= cut:
                     seeds[str(uid)] = s["rank"]
 
@@ -176,6 +225,7 @@ def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | N
         "players": ev.get("starting_player_count") or ev.get("registered_user_count"),
         "capacity": ev.get("capacity"), "timezone": ev.get("timezone"),
         "phases": phases, "rounds": rounds, "matches": matches, "standings": standings, "seeds": seeds,
+        "out": eliminated(client, old, phases, rounds, matches, ev.get("display_status") == "complete"),
         "people": people, "inks": inks,
     }
 

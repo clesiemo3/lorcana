@@ -22,6 +22,7 @@ h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: 
 .sub { color: var(--muted); margin: 0 0 8px; }
 a.ev { display: block; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; margin: 10px 0; }
 a.ev:hover, a.ev:focus-visible { border-color: var(--accent); }
+a.tix { display: inline-block; font-size: .9rem; font-weight: 600; text-decoration: none; margin: -2px 0 8px 16px; }
 .ev h3 { margin: 0 0 2px; font-size: 1.08rem; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ev p { margin: 0; color: var(--muted); font-size: .9rem; }
 .tag { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; border-radius: 4px; padding: 1px 6px; background: var(--surface-2); color: var(--muted); }
@@ -51,7 +52,7 @@ const card = e => `<a class="ev" href="${esc(e.href)}">
   <h3>${esc(e.name)} ${e.kind ? `<span class="tag kind">${esc(e.kind)}</span>` : ''}${e.status === 'live' ? '<span class="tag live">Live</span>' : ''}</h3>
   <p>${[dates(e), e.location, e.players ? `${e.players.toLocaleString()} players` : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${e.divisions.length ? `<p>${e.divisions.map(esc).join(' · ')}</p>` : ''}
-  ${e.streams.length ? `<p>📺 ${e.streams.map(s => esc(s.name || 'Stream')).join(' · ')}</p>` : ''}</a>`;
+  ${e.streams.length ? `<p>📺 ${e.streams.map(s => esc(s.name || 'Stream')).join(' · ')}</p>` : ''}</a>${e.tickets ? `<a class="tix" href="${esc(e.tickets)}">🎟️ ${esc(e.name)} Ticket planner</a>` : ''}`;
 const groups = [['live', 'Live now'], ['upcoming', 'Upcoming'], ['complete', 'Past events']];
 document.getElementById('list').innerHTML = groups.map(([k, label]) => {
   const es = EV.filter(e => e.status === k);

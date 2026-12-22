@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<meta name="description" content="__DESCRIPTION__">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+__STYLE__</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="__EVENT_HREF__">← __EVENT_NAME__ results and pairings</a>
+  <header class="top">
+    <div>
+      <div class="kicker">Disney Lorcana · __EVENT_NAME__</div>
+      <h1>Ticket planner</h1>
+      <p class="sub">__SUB__</p>
+    </div>
+  </header>
+  <main id="view"></main>
+</div>
+<script id="side-data" type="application/json">__SIDE_JSON__</script>
+<script>
+__PLANNER__</script>
+<script>
+__SCROLL__
+const view = document.getElementById('view');
+const draw = () => { view.innerHTML = Planner.view(); scrollCues(); };
+const url = () => history.replaceState(null, '', '#s=' + Planner.code());
+Planner.onChange = () => { url(); draw(); };
+addEventListener('hashchange', () => { Planner.fromHash(new URLSearchParams(location.hash.slice(1)).get('s')); draw(); });
+url(); draw();
+</script>
+</body>
+</html>

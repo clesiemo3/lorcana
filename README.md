@@ -127,6 +127,12 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
   division. Where Play Hub shows deck ink colours (DLCs), players show them
   and a Meta tab adds the field by ink pair, non-mirror win rates, Day 2 and
   top cut conversion and a matchup matrix.
+  - **Best of Ink** (the Meta tab's Best column, and Standings filtered by ink
+    pair) goes to the pair's highest-ranked player at the end of the round its
+    last player was eliminated, as organizers ruled at DLC Tampa 2026. Play
+    Hub keeps recalculating eliminated players' OMW% as their opponents play
+    on, so `events/update.py` saves each player's rank and tiebreakers from
+    the round they went out (`out` in the data).
   - `events/events.toml` lists the events. Add one from its Play Hub
     link(s) with `uv run python3 events/add.py <url> [<url> ...] --stream <url>`
     (several links make one page with a division each), then fetch it with
@@ -134,7 +140,9 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     The `add-event` skill (`.claude/skills/add-event/`) walks through the
     whole thing, including events that aren't on Play Hub yet.
   - Events with side events (`side = "side/<slug>.toml"`) get a **Ticket
-    planner** tab (`events/planner.js`). It lets a player build a weekend from
+    planner** on its own page, `<slug>-tickets.html` (`events/planner.html` and
+    `events/planner.js`), linked from the event page and, until the event is
+    over, the hub. Old `#tab=plan` links redirect to it. It lets a player build a weekend from
     side events, On Demand runs and their main event, and see the cost, Prize
     Tix, tix per dollar and per hour, with "make Day 2" and "don't" scenarios.
     Picking a badge picks its main event (one at most). A prize wall cart

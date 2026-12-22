@@ -29,6 +29,10 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   `gh workflow run events-refresh.yml` starts it sooner. GitHub's own cron is often late.
 - Brackets seed from final Swiss ranks (1v8, 4v5, 3v6, 2v7). Standings use Play Hub tiebreakers.
 - Records and points include top cut (only the Worlds hub keeps Swiss-only records).
+- Best of Ink: a pair's best player is its highest rank at the end of the round its last player was
+  eliminated (Day 1 cut, end of Day 2, or top cut round), not the final standings. Play Hub
+  freezes eliminated players' ranks but keeps moving their OMW%, so `update.py` saves both (`out`).
+- `events/style.css` and `events/scroll.js` are inlined into the event and planner pages.
 - Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
 - `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
   "New results are in" for nothing. Keep that.

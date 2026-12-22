@@ -141,7 +141,8 @@ Rules that matter:
 
 When the organizer changes the schedule, edit the file and bump `checked`.
 
-The planner code is `events/planner.js`. The build inlines it, with the side
+The planner is its own page, `/tools/events/<slug>-tickets.html`, from
+`events/planner.html` and `events/planner.js`. The build inlines the code, with the side
 data, into any event that has `side`. It doesn't need per-event changes.
 
 ## 4. Build and check
@@ -154,7 +155,7 @@ Start the `site` preview (`.claude/launch.json`) and open
 `/tools/events/<slug>.html`. Check that:
 
 - the header and placeholders look right;
-- with side events, the planner tab loads, adding events updates the totals, and
+- with side events, the event page links to the Ticket planner, that page loads, adding events updates the totals, and
   the share link rebuilds the plan in a fresh tab;
 - the hub at `/tools/events/` lists the event as upcoming.
 

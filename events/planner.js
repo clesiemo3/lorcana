@@ -1,11 +1,11 @@
-// Ticket planner: the "Ticket planner" tab of an event page whose event has
-// side events (events/side/<slug>.toml). build.py inlines this file and the
-// side-event data into the page; template.html calls window.Planner.
+// Ticket planner: its own page (<slug>-tickets.html) for an event with side
+// events (events/side/<slug>.toml). build.py inlines this file and the
+// side-event data into planner.html, which calls window.Planner.
 //
 // A plan is a list of items (side events, main events, on-demand runs and
 // custom blocks) with a win rate. Each item counts in both scenarios ("I make
 // Day 2" / "I don't") or in only one, so a player can plan backups for the day
-// a main event would otherwise take. Plans live in the URL (#tab=plan&s=…) and
+// a main event would otherwise take. Plans live in the URL (#s=…; old #tab=plan links redirect) and
 // in localStorage, and export to Google Sheets as rows with live formulas.
 (() => {
 const SIDE = JSON.parse(document.getElementById('side-data').textContent);
@@ -370,7 +370,7 @@ function view() {
       <span class="pl-muted" style="font-size:.84rem">Other scenario: ${n0(other.tot.tix)} tix for ${money(other.tot.cost)}</span></div>` : '';
   const sorted = P.rows.slice().sort((a, b) => (DAYS.indexOf(a.blocks[0].day) - DAYS.indexOf(b.blocks[0].day)) || a.blocks[0].s - b.blocks[0].s);
   const code = encode(st);
-  const link = `${location.origin}${location.pathname}#tab=plan&s=${code}`;
+  const link = `${location.origin}${location.pathname}#s=${code}`;
   return `<div class="planner">
   <p class="note pl-intro">Build your DLC weekend and see what it pays in Prize Tix. Add your main event, then pick backups for the day you'd lose if you don't make Day 2. Plans save in this browser; share or bookmark the link to rebuild one anywhere.</p>
   <div class="card pad pl-top">
@@ -556,7 +556,7 @@ function sheetRows() {
   }
   const last = out.length;
   add(['', '', '', `Total (${scenarioMatters() ? (st.sc === 'y' ? 'if I make Day 2' : 'if I don\'t make Day 2') + ', ' : ''}${st.p}% win rate)`, '', '', '', '', '', '', '', '', '',
-    `=SUM(N2:N${last})`, `=SUM(O2:O${last})`, `=SUM(P2:P${last})`, r => `=IF(O${r}>0,N${r}/O${r},"")`, r => `=IF(P${r}>0,N${r}/P${r},"")`, `Plan: ${location.origin}${location.pathname}#tab=plan&s=${encode(st)}`]);
+    `=SUM(N2:N${last})`, `=SUM(O2:O${last})`, `=SUM(P2:P${last})`, r => `=IF(O${r}>0,N${r}/O${r},"")`, r => `=IF(P${r}>0,N${r}/P${r},"")`, `Plan: ${location.origin}${location.pathname}#s=${encode(st)}`]);
   if (st.cart.length) {
     // Prize wall cart: quantity in Runs (E), price in Participation (J), so the Prize Tix formula totals each line.
     const totalRow = out.length;
