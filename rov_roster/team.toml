@@ -25,11 +25,23 @@ radius_miles = 200
 min_players = 30
 since = "2025-01-01"
 
+# Seasons for the page's All / S2 / S3 toggle. Each runs through its `end` date
+# and the next starts the day after; the last has no end. Only a rebuild is needed.
+# Season 1 isn't here: its results are on melee.gg, before this was an official team.
+[[season]]
+label = "S2"
+name = "Season 2"
+end = "2026-08-30"  # the weekend of the North American Championship and its LCQs
+
+[[season]]
+label = "S3"
+name = "Season 3"
+
 [names]
 # Clearer names for events whose Play Hub name doesn't say which one it was,
 # by Play Hub event id. Only a rebuild is needed.
-1323660 = "Disney Lorcana Challenge: Tampa - Main Event 1"
-1325866 = "Disney Lorcana Challenge: Tampa - CCQ (Infinity)"
+1323660 = "Disney Lorcana Challenge: Tampa, Main Event 1"
+1325866 = "Disney Lorcana Challenge: Tampa CCQ (Infinity)"
 
 [[player]]
 id = "jimmy"

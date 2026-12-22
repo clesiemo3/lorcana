@@ -121,7 +121,9 @@ main { max-width: 1060px; margin: 0 auto; padding: 22px 16px 80px; }
   background: var(--bg-surface); color: var(--text-secondary);
 }
 .chip[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); box-shadow: 2px 2px 0 #000; }
-.chip[aria-pressed="true"]::before { content: "● "; color: var(--cat); }
+.seasons { display: inline-flex; gap: 8px; align-items: center; margin-right: 14px; }
+.seasons .chip[aria-pressed="true"] { background: var(--secondary-color); color: #000; }
+.chip[data-cat][aria-pressed="true"]::before { content: "● "; color: var(--cat); }
 
 /* --- cards and tiles --- */
 .card {
@@ -175,8 +177,13 @@ main { max-width: 1060px; margin: 0 auto; padding: 22px 16px 80px; }
 a.hl:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
 .hl .body { min-width: 0; flex: 1; }
 .hl .who { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
-.hl .ev { font-size: .88rem; margin-top: 2px; overflow-wrap: anywhere; }
-.hl .meta { font-size: .78rem; color: var(--text-secondary); margin-top: 4px; }
+.hl .head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.hl .head > :first-child { min-width: 0; }
+.hl .place { flex: none; }
+.hl .ev { font-size: .88rem; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
+.hl .who + .place { margin-bottom: 4px; }
+.hl .meta { font-size: .78rem; color: var(--text-secondary); margin-top: 6px; }
+.hl .res { font-size: .85rem; font-weight: 600; margin-top: 4px; }
 .place {
   display: inline-block; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
   font-size: .8rem; padding: 2px 8px; border: var(--border-thin); border-radius: 4px; box-shadow: 2px 2px 0 #000;
@@ -186,7 +193,6 @@ a.hl:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
 .place.final { background: var(--silver); }
 .place.top { background: var(--accent-color); }
 .place.good { background: var(--secondary-color); }
-.hl .place { float: right; margin-left: 8px; }
 
 /* --- tables --- */
 .table-wrap { overflow-x: auto; border: var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
@@ -261,6 +267,7 @@ footer { text-align: center; font-size: .8rem; color: var(--text-secondary); mar
   .portrait { width: 150px; }
   .about .fav-imgs img { width: 110px; }
   .hide-sm { display: none; }
+  .seasons { flex-basis: 100%; margin-right: 0; }
 }
 </style>
 </head>
@@ -304,6 +311,9 @@ const results = DATA.results.map(r => ({ ...r, ev: events[r.event], p: byId[r.pl
 
 const catsPresent = Object.keys(CATS).filter(c => results.some(r => r.ev.category === c));
 let shownCats = new Set(catsPresent);
+// Each season covers the days after the previous one's end through its own end.
+const seasons = DATA.seasons.map((s, i, all) => ({ ...s, after: all[i - 1]?.end || "" }));
+let season = seasons.find(s => s.label === (new URLSearchParams(location.search).get("season") || "").toUpperCase()) || null;
 let current = "team";
 let reelOpen = false;
 const REEL_SIZE = 12;
@@ -329,9 +339,9 @@ function finish(r) { return r.rank ? ord(r.rank) : "—"; }
 function better(a, b) {
   return (!!b.highlight - !!a.highlight) || (b.score ?? -1) - (a.score ?? -1) || b.ev.date.localeCompare(a.ev.date);
 }
-// "21st of 1,747 · 10-3"
+// "21st of 1,747 · 10-3", breaking only at the dot
 function context(r) {
-  return `${finish(r)} of ${(r.ev.players || 0).toLocaleString()} · ${record(r)}`;
+  return `<span class="nowrap">${finish(r)} of ${(r.ev.players || 0).toLocaleString()} ·</span> <span class="nowrap">${record(r)}</span>`;
 }
 
 function totals(rows) {
@@ -359,10 +369,10 @@ function highlightCard(r, showWho) {
   return `<a class="hl" href="${esc(r.ev.url)}" target="_blank" rel="noopener">
     ${showWho ? avatar(r.p) : ""}
     <div class="body">
-      ${place(r.highlight)}
-      ${showWho ? `<div class="who">${esc(r.p.name)}</div>` : ""}
-      <div class="ev">${esc(r.ev.name)}</div>
-      <div class="meta">${catTag(r.ev.category)} ${fmtDate(r.ev.date)} · ${context(r)}</div>
+      <div class="head">${showWho ? `<div class="who">${esc(r.p.name)}</div>` : `<div class="ev">${esc(r.ev.name)}</div>`}${place(r.highlight)}</div>
+      ${showWho ? `<div class="ev">${esc(r.ev.name)}</div>` : ""}
+      <div class="meta">${catTag(r.ev.category)} <span class="nowrap">${fmtDate(r.ev.date)}</span></div>
+      <div class="res">${context(r)}</div>
     </div></a>`;
 }
 
@@ -374,12 +384,15 @@ function renderTabs() {
 }
 
 function renderFilters() {
-  document.getElementById("filters").innerHTML = `<span class="label">Show</span>` + catsPresent.map(c =>
+  const sBtn = (label, name) => `<button class="chip" data-season="${esc(label)}" aria-pressed="${(season?.label || "") === label}" title="${esc(name)}">${esc(label || "All")}</button>`;
+  document.getElementById("filters").innerHTML = `<span class="seasons" role="group" aria-label="Season"><span class="label">Season</span>${
+    sBtn("", "Every season here")}${seasons.map(s => sBtn(s.label, s.name)).join("")}</span><span class="label">Show</span>` + catsPresent.map(c =>
     `<button class="chip" data-cat="${c}" style="--cat:${CATS[c].color}" aria-pressed="${shownCats.has(c)}" title="${CATS[c].long}">${CATS[c].label}</button>`
   ).join("");
 }
 
-function visible() { return results.filter(r => shownCats.has(r.ev.category)); }
+const inSeason = d => !season || (d > season.after && (!season.end || d <= season.end));
+function visible() { return results.filter(r => shownCats.has(r.ev.category) && inSeason(r.ev.date)); }
 
 function renderTeam() {
   const rows = visible();
@@ -406,7 +419,7 @@ function renderTeam() {
     ${tile("Event wins", t.wins, `${t.top8} highlighted top 8s`, "gold")}
     ${tile("Top cuts", t.cuts, "made the elimination rounds", "pink")}
     ${tile("Highlights", t.hls, "strong finishes below")}
-    ${elos.length ? tile("Avg team Elo", Math.round(elos.reduce((a, b) => a + b, 0) / elos.length),
+    ${elos.length ? tile(season ? "Avg team Elo now" : "Avg team Elo", Math.round(elos.reduce((a, b) => a + b, 0) / elos.length),
         topElo ? `top: ${esc(topElo.name)} ${topElo.elo.elo}` : "", "purple") : ""}
   </div>
 
@@ -414,7 +427,7 @@ function renderTeam() {
     ${hls.length ? `<div class="reel">${shownHls.map(r => highlightCard(r, true)).join("")}</div>
       ${hls.length > REEL_SIZE ? `<div style="text-align:center;margin-top:16px"><button class="btn" id="reel-toggle">
         ${reelOpen ? "Show fewer" : `Show all ${hls.length}`}</button></div>` : ""}`
-      : `<div class="empty">No highlighted finishes for the selected event types.</div>`}
+      : `<div class="empty">No highlighted finishes for this selection.</div>`}
   </div>
 
   <div class="card"><span class="tag teal">Team leaderboard</span>
@@ -447,7 +460,7 @@ function renderTeam() {
           <td><div class="mini">${rs.map(r => `<span class="${r.highlight ? "lit" : ""}" style="--hl:${r.highlight ? TIER_COLOR[r.highlight.tier] : "transparent"}"
             title="${esc(r.p.name)}: ${finish(r)}, ${record(r)}">${esc(r.p.name)} <b>${finish(r)}</b></span>`).join("")}</div></td></tr>`;
       }).join("")}</tbody></table></div>`
-      : `<div class="empty">No events for the selected types.</div>`}
+      : `<div class="empty">No events for this selection.</div>`}
   </div>`;
 }
 
@@ -517,7 +530,7 @@ function renderPlayer(p) {
           <td class="num hide-sm">${r.games_won}-${r.games_lost}</td>
           <td class="nowrap">${r.made_top_cut ? `${esc(r.top_cut_record.replace(/-0$/, ""))} <span class="small muted">${/^phase \d+$/i.test(r.last_phase || "") ? "" : esc(r.last_phase)}</span>` : `<span class="muted">—</span>`}</td>
         </tr>`).join("")}</tbody></table></div>`
-      : `<div class="empty">No results for the selected event types.</div>`}
+      : `<div class="empty">No results for this selection.</div>`}
   </div>`;
 }
 
@@ -552,6 +565,14 @@ document.getElementById("tabs").addEventListener("keydown", e => {
 document.getElementById("filters").addEventListener("click", e => {
   const c = e.target.closest(".chip");
   if (!c) return;
+  if (c.dataset.season != null) {
+    season = seasons.find(s => s.label === c.dataset.season) || null;
+    reelOpen = false;
+    history.replaceState(null, "", location.pathname + (season ? `?season=${season.label}` : "") + location.hash);
+    render();
+    document.querySelector(`.chip[data-season="${c.dataset.season}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const cat = c.dataset.cat;
   shownCats.has(cat) ? shownCats.delete(cat) : shownCats.add(cat);
   if (!shownCats.size) shownCats = new Set(catsPresent);

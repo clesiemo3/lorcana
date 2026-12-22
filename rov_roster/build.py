@@ -121,6 +121,7 @@ def build(out_dir: Path) -> Path:
     for eid, name in team.get("names", {}).items():
         if eid in data["events"]:
             data["events"][eid]["name"] = name
+    data["seasons"] = team.get("season", [])
     photo_out = out_dir / PHOTO_DIR
 
     def publish(src: Path) -> str:

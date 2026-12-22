@@ -56,6 +56,7 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   `results.json`.
   Highlight thresholds live in `rov_roster/build.py`.
   Event names that don't say which event it was ("Friday Main Event 1") get a clearer one in `team.toml` `[names]`.
+  Season dates (All/S2/S3 toggle, `?season=S3`) are `[[season]]` there too.
 - For Sale: edit `for_sale/inventory.toml` (`qty = 0` when sold); prices from tcgcsv.com,
   refreshed by the daily deploy run. Commit `tcgplayer_lookup.json`.
 - Worlds Hub: results from the core main event (1294131), decklists from the Super Sealed
