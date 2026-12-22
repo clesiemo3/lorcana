@@ -1,6 +1,6 @@
 name: Events refresh
 
-# Keeps the Events hub (tools/events/) current while a CCQ or DLC is live:
+# Keeps the Events hub (/lorcana/events/) current while a CCQ or DLC is live:
 # starts the deploy workflow every 10 minutes, whose events/update.py --ci
 # step fetches the live events' results from Play Hub. GitHub's scheduled runs
 # are often late, so the half-hourly cron only checks whether an event is live

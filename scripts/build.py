@@ -1,4 +1,4 @@
-"""Build the site: copy every page in tools/ into _site/ and write the index.
+"""Build the site: copy every page in tools/ to the top of _site/ and write the index.
 
 Each tool is one standalone HTML file. The index lists them using each page's
 <title> and <meta name="description">, so adding a tool means dropping a file
@@ -48,19 +48,23 @@ def title(page: str) -> str:
 def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
-    (OUT / "tools").mkdir(parents=True)
+    OUT.mkdir()
 
     sources = [(p, False) for p in sorted(TOOLS.glob("*.html"))]
     if "--drafts" in sys.argv[1:]:
         sources += [(p, True) for p in sorted(DRAFTS.glob("*.html"))]
     for path, _ in sources:
-        shutil.copy2(path, OUT / "tools" / path.name)
-    # Generated tools build their page from data, straight into _site/tools/.
-    sources += [(gen.build(OUT / "tools"), False) for gen in GENERATORS]
+        shutil.copy2(path, OUT / path.name)
+    # Generated tools build their page from data, straight into _site/.
+    sources += [(gen.build(OUT), False) for gen in GENERATORS]
 
     entries = []
     # A generated tool may live in its own folder (events/index.html).
-    href = lambda p: p.relative_to(OUT).as_posix() if p.is_relative_to(OUT) else f"tools/{p.name}"
+    # Links leave out .html, which GitHub Pages serves fine.
+    def href(p: Path) -> str:
+        rel = p.relative_to(OUT).as_posix() if p.is_relative_to(OUT) else p.name
+        return rel.removesuffix("index.html").removesuffix(".html")
+
     for path, draft in sorted(sources, key=lambda s: href(s[0])):
         page = path.read_text(encoding="utf-8")
         entries.append({

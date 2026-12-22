@@ -1,11 +1,13 @@
 # Static Lorcana
 
-Small standalone public Lorcana tools on GitHub Pages: `https://clesiemo3.com/static-lorcana/`.
+Small standalone public Lorcana tools on GitHub Pages: `https://clesiemo3.com/lorcana/`
+(repo `clesiemo3/lorcana`; the local folder is still `static-lorcana`).
 Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` deploys.
 
 ## Layout
 - `tools/`: hand-written single-file HTML tools (inline CSS/JS, public CORS APIs only), each
-  with a `<title>`, `<meta name="description">` and a `← All tools` link to `../`.
+  with a `<title>`, `<meta name="description">` and a `← All tools` link to `./`. They publish at the top
+  level without `.html`: `/lorcana/yalca`, `/lorcana/events/<slug>`.
 - `draft_tools/`: committed, never deployed (e.g. Lore Watcher, waiting on LoreBot's OK).
 - Generated tools: `for_sale/`, `events_calendar/`, `rov_roster/`, `events/` (Events hub),
   `worlds_hub/` (Worlds 2026, finished; `data.json` is final).
@@ -13,7 +15,7 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 
 ## Commands
 - Build: `uv run python3 scripts/build.py` (`--drafts` to include drafts). Output `_site/`.
-- Preview: `.claude/launch.json` → `python3 -m http.server -d _site 8765`.
+- Preview: `.claude/launch.json` → `scripts/preview.py`, which serves `/lorcana/` with `.html` optional, like Pages.
 - No tests; the build's own data checks are the gate. Build clean before pushing.
 
 ## Skills
@@ -66,6 +68,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   here, public half on `clesiemo3/lorcana-common`. Workflows run scripts with `uv run`.
 
 ## Gotchas
+- Old links (`/static-lorcana/...`, `/static-lorcana/tools/...html`) work only through two Cloudflare
+  redirect rules on clesiemo3.com. Keep the rules and the domain proxied.
 - The build fetches TCGplayer prices over HTTPS; use `uv run` to avoid python.org cert errors.
 - A bad Pages artifact has broken a deploy before; check the deploy run and the live page.
 - Deploy workflow splits upload and deploy into two jobs on purpose; keep it that way.

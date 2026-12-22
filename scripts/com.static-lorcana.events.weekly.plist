@@ -16,7 +16,7 @@
     <string>--check</string><string>net:https://github.com</string>
     <string>--once-per</string><string>week</string>
     <string>--notify-success</string>
-    <string>--url</string><string>https://clesiemo3.com/static-lorcana/tools/events-calendar.html</string>
+    <string>--url</string><string>https://clesiemo3.com/lorcana/events-calendar</string>
     <string>--</string>
     <string>/bin/bash</string>
     <string>__REPO__/scripts/update-events.sh</string>

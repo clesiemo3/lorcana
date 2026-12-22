@@ -1,11 +1,12 @@
-"""Build the Events hub (tools/events/index.html) and one page per event.
+"""Build the Events hub (events/index.html) and one page per event.
 
 events.toml lists the events; update.py writes their data to data/<slug>.json.
 Each event page loads <slug>-data.json, and <slug>-version.json says when it
 last changed, so open pages can offer fresh results past GitHub Pages' cache.
 A DLC's side events are in <slug>-side-data.json, loaded by the Watch tab.
 Events with side events also get a Ticket planner page, <slug>-tickets.html.
-Events with `link` (Worlds) only get a card on the hub. Standard library only.
+Events with `link` (Worlds) only get a card on the hub. Links leave out
+.html, which GitHub Pages serves fine. Standard library only.
 """
 
 import html
@@ -53,7 +54,7 @@ def planner(ev: dict) -> str:
             .replace("__TITLE__", esc(f"{ev['name']} Ticket planner"))
             .replace("__DESCRIPTION__", esc(f"Plan your {ev['name']} weekend: side events, On Demand runs and main events, with what they cost and pay in Prize Tix."))
             .replace("__STYLE__", text("style.css"))
-            .replace("__EVENT_HREF__", esc(f"{ev['slug']}.html"))
+            .replace("__EVENT_HREF__", esc(ev["slug"]))
             .replace("__EVENT_NAME__", esc(ev["name"]))
             .replace("__SUB__", esc(" · ".join(x for x in (ev.get("location"), when(ev)) if x)))
             .replace("__SCROLL__", text("scroll.js"))
@@ -74,7 +75,7 @@ def build(out_dir: Path) -> Path:
         if ev.get("link"):
             href, status = ev["link"], "complete"
         elif data:
-            href, status = f"{ev['slug']}.html", data.get("status", "upcoming")
+            href, status = ev["slug"], data.get("status", "upcoming")
             payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
             (out / f"{ev['slug']}-data.json").write_text(payload, encoding="utf-8")
             side = read(f"{ev['slug']}-side") if has_side(ev) else None
@@ -84,7 +85,7 @@ def build(out_dir: Path) -> Path:
             meta = {k: ev.get(k) for k in ("slug", "name", "kind", "location", "timezone", "start", "end", "streams", "pending")}
             meta.update(updated=data["updated"], data=f"{ev['slug']}-data.json", version=f"{ev['slug']}-version.json")
             meta["side"] = {"data": f"{ev['slug']}-side-data.json", "updated": side["updated"], "done": side["done"]} if side else None
-            tickets = f"{ev['slug']}-tickets.html" if ev.get("side") else None
+            tickets = f"{ev['slug']}-tickets" if ev.get("side") else None
             meta["tickets"] = tickets
             desc = f"{ev['name']}: live standings, pairings, OMW% and tiebreakers" + (
                 ", ink meta and matchups" if ev.get("kind") == "dlc" else "") + ", with team tag search."
@@ -94,9 +95,9 @@ def build(out_dir: Path) -> Path:
                     .replace("__STYLE__", text("style.css"))
                     .replace("__SCROLL__", text("scroll.js"))
                     .replace("__EVENT_META__", json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")))
-            (out / href).write_text(page, encoding="utf-8")
+            (out / f"{href}.html").write_text(page, encoding="utf-8")
             if tickets:
-                (out / tickets).write_text(planner(ev), encoding="utf-8")
+                (out / f"{tickets}.html").write_text(planner(ev), encoding="utf-8")
         else:
             continue  # no data yet: update.py hasn't fetched it
         players = sum((d.get("players") or 0) for d in data["divisions"]) if data else None
@@ -105,7 +106,7 @@ def build(out_dir: Path) -> Path:
             "start": ev["start"], "end": ev["end"], "tz": ev.get("timezone"), "location": ev.get("location"),
             "players": players, "divisions": [d["name"] for d in data["divisions"]] if data and len(data["divisions"]) > 1 else [],
             "streams": ev.get("streams") or [],
-            "tickets": f"{ev['slug']}-tickets.html" if ev.get("side") and status != "complete" else None,
+            "tickets": f"{ev['slug']}-tickets" if ev.get("side") and status != "complete" else None,
         })
 
     order = {"live": 0, "upcoming": 1, "complete": 2}

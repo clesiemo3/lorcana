@@ -10,7 +10,7 @@ index is a table of contents built from those files.
    and only fetch from public APIs that allow cross-origin requests.
 2. Give it a `<title>` and a `<meta name="description" content="…">`. The
    index uses these for the tool's card.
-3. Link back to the index with `<a href="../">← All tools</a>`.
+3. Link back to the index with `<a href="./">← All tools</a>`.
 4. Push to `main`. The workflow builds and deploys the site.
 
 Tools that aren't ready to publish (for example, ones waiting on permission
@@ -33,7 +33,7 @@ python3 scripts/build.py --drafts
 ```
 
 ```bash
-python3 -m http.server -d _site 8000
+python3 scripts/preview.py  # http://localhost:8765/lorcana/
 ```
 
 ## GitHub Pages setup
@@ -119,7 +119,7 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     favorite card images, cropped from the announcement cards. Players
     without a portrait show their initials.
 
-- **Events** (`events/`, generated into `tools/events/`): a hub of event
+- **Events** (`events/`, generated into `_site/events/`): a hub of event
   pages for CCQs and DLCs. Each page has standings with Play Hub's
   tiebreakers (OMW%, GW%, OGW%), round-by-round pairings with feature
   matches, a top cut bracket seeded from final Swiss ranks, a link to the stream, and

@@ -7,7 +7,7 @@ description: Add a Disney Lorcana event (DLC, CCQ, store event) to the Events hu
 
 Every event is one `[[event]]` block in `events/events.toml`. The build
 (`scripts/build.py` → `events/build.py`) turns each into
-`_site/tools/events/<slug>.html` from `events/template.html`. Results come from
+`_site/events/<slug>.html` from `events/template.html`. Results come from
 Play Hub through `events/update.py` into `events/data/<slug>.json`. The deploy
 workflow refreshes live events every 10 minutes, so nothing has to be committed
 while an event runs.
@@ -144,7 +144,7 @@ Rules that matter:
 
 When the organizer changes the schedule, edit the file and bump `checked`.
 
-The planner is its own page, `/tools/events/<slug>-tickets.html`, from
+The planner is its own page, `/lorcana/events/<slug>-tickets`, from
 `events/planner.html` and `events/planner.js`. The build inlines the code, with the side
 data, into any event that has `side`. It doesn't need per-event changes.
 
@@ -155,12 +155,12 @@ uv run python3 scripts/build.py --drafts
 ```
 
 Start the `site` preview (`.claude/launch.json`) and open
-`/tools/events/<slug>.html`. Check that:
+`/lorcana/events/<slug>`. Check that:
 
 - the header and placeholders look right;
 - with side events, the event page links to the Ticket planner, that page loads, adding events updates the totals, and
   the share link rebuilds the plan in a fresh tab;
-- the hub at `/tools/events/` lists the event as upcoming.
+- the hub at `/lorcana/events/` lists the event as upcoming.
 
 The domain is public (clesiemo3.com via GitHub Pages), so put only public event
 information here.

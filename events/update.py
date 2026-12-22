@@ -39,7 +39,7 @@ from lorcana_common.playhub import ApiError, Client, Registration, event_url  # 
 
 CONFIG = HERE / "events.toml"
 DATA_DIR = HERE / "data"
-PUBLISHED = "https://clesiemo3.com/static-lorcana/tools/events/"
+PUBLISHED = "https://clesiemo3.com/lorcana/events/"
 BEFORE, AFTER = timedelta(hours=2), timedelta(hours=4)
 SOON = timedelta(days=7)  # how long before a DLC --ci keeps its registrations current
 PIC_PREFIX = "/profile/"

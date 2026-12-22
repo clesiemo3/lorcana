@@ -1,11 +1,11 @@
-# Events on the Events hub (tools/events/). Each [[event]] is one page; its
+# Events on the Events hub (/lorcana/events/). Each [[event]] is one page; its
 # divisions are the Play Hub events shown on it (a DLC has Main Event 1, Main
 # Event 2, the CCQ and the youth divisions; a store CCQ has one).
 #
 # Add one with:  uv run python3 events/add.py <play hub url> [<url> ...] --stream <url>
 # which fills in the name, dates and divisions from Play Hub. Edit by hand after.
 #
-#   slug      page name: tools/events/<slug>.html
+#   slug      page name: /lorcana/events/<slug>
 #   kind      "ccq" or "dlc" (labels only; ink colours show whenever Play Hub has them)
 #   start/end refresh window (UTC). update.py --ci refreshes an event between
 #             start - 2h and end + 4h, until Play Hub marks every division complete.
@@ -53,7 +53,7 @@ location = "Aulani, Hawaiʻi"
 timezone = "Pacific/Honolulu"
 start = "2026-12-04T18:00:00+00:00"
 end = "2026-12-07T00:00:00+00:00"
-link = "../worlds-hub.html"
+link = "../worlds-hub"
 streams = [{ name = "Disney Lorcana on Twitch", url = "https://www.twitch.tv/disneylorcana" }]
 divisions = []
 
