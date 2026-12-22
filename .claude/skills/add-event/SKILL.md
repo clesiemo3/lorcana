@@ -91,7 +91,7 @@ The stub goes in `events/data/<slug>.json`, on one line:
 ```
 
 The page shows "Play Hub links coming: …" for `pending`. If the event has no
-side events either, the page shows only a notice and its streams.
+side events either, the page shows only a notice and its links.
 
 ### c. When the Play Hub links arrive
 
@@ -117,6 +117,9 @@ The schema is documented at the top of the file:
   main event and picks one from the chosen badge.
 - One `[[side]]` per event. Main events and youth divisions use
   `kind = "main"`, with `day2` and `day2_tix`.
+
+The Watch tab doesn't need this file: `update.py` finds a DLC's side events on Play
+Hub by itself (it uses this file's names when a `playhub` link matches).
 
 Rules that matter:
 

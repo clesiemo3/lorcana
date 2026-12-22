@@ -36,6 +36,10 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
 - `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
   "New results are in" for nothing. Keep that.
+- Watch tab: `update.py` finds a DLC's side events by its first division's Play Hub store and dates
+  (`data/<slug>-side.json`), not from the planner's file, which can miss some. Finished ones are
+  never fetched again. `--ci` also refreshes a DLC in its last 7 days before the start, for registrations.
+  People are matched by name, then followed by Play Hub id (names can differ per event).
 - Share my run: Play Hub avatars can't be drawn on the canvas (cross-origin), hence ink discs.
   The preview pane has no share sheet, so Share… needs a real phone. To view the image in the
   pane, show its blob URL in an overlay; navigating to the blob starts a download.

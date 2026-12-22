@@ -3,6 +3,7 @@
 events.toml lists the events; update.py writes their data to data/<slug>.json.
 Each event page loads <slug>-data.json, and <slug>-version.json says when it
 last changed, so open pages can offer fresh results past GitHub Pages' cache.
+A DLC's side events are in <slug>-side-data.json, loaded by the Watch tab.
 Events with side events also get a Ticket planner page, <slug>-tickets.html.
 Events with `link` (Worlds) only get a card on the hub. Standard library only.
 """
@@ -15,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from events.update import data_path, load_events
+from events.update import data_path, has_side, load_events, read
 
 HERE = Path(__file__).resolve().parent
 HUB = HERE / "hub.html"
@@ -76,9 +77,13 @@ def build(out_dir: Path) -> Path:
             href, status = f"{ev['slug']}.html", data.get("status", "upcoming")
             payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
             (out / f"{ev['slug']}-data.json").write_text(payload, encoding="utf-8")
-            (out / f"{ev['slug']}-version.json").write_text(json.dumps({"updated": data["updated"]}) + "\n", encoding="utf-8")
+            side = read(f"{ev['slug']}-side") if has_side(ev) else None
+            if side:
+                (out / f"{ev['slug']}-side-data.json").write_text(json.dumps(side, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            (out / f"{ev['slug']}-version.json").write_text(json.dumps({"updated": data["updated"], "side": side and side["updated"]}) + "\n", encoding="utf-8")
             meta = {k: ev.get(k) for k in ("slug", "name", "kind", "location", "timezone", "start", "end", "streams", "pending")}
             meta.update(updated=data["updated"], data=f"{ev['slug']}-data.json", version=f"{ev['slug']}-version.json")
+            meta["side"] = {"data": f"{ev['slug']}-side-data.json", "updated": side["updated"], "done": side["done"]} if side else None
             tickets = f"{ev['slug']}-tickets.html" if ev.get("side") else None
             meta["tickets"] = tickets
             desc = f"{ev['name']}: live standings, pairings, OMW% and tiebreakers" + (

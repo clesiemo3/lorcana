@@ -14,12 +14,18 @@ fetched again: a live refresh is a few requests per division.
 --ci starts from the published data (the deployed site is the cache between
 runs, so nothing needs committing during an event) and fetches an event only
 when it's live, when it has no data yet, or when its divisions changed.
+
+A DLC's other events (every event its organizer runs on Play Hub that weekend)
+go into data/<slug>-side.json for the Watch tab, which follows people across
+all of them. Finished ones are never fetched again. --ci also refreshes a DLC in
+the week before it starts, so the tab shows who's registered for what.
 Needs lorcana-common: run with `uv run` (CI sets it up with a deploy key).
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tomllib
 import urllib.request
@@ -35,6 +41,7 @@ CONFIG = HERE / "events.toml"
 DATA_DIR = HERE / "data"
 PUBLISHED = "https://clesiemo3.com/static-lorcana/tools/events/"
 BEFORE, AFTER = timedelta(hours=2), timedelta(hours=4)
+SOON = timedelta(days=7)  # how long before a DLC --ci keeps its registrations current
 PIC_PREFIX = "/profile/"
 
 # Match flags (a bitmask in each match row).
@@ -50,13 +57,22 @@ def when(s: str) -> datetime:
     return datetime.fromisoformat(s)
 
 
-def is_live(ev: dict, data: dict | None, now: datetime) -> bool:
-    """In the event's refresh window and not finished on Play Hub."""
+def is_live(ev: dict, data: dict | None, now: datetime, side: dict | None = None) -> bool:
+    """In the event's refresh window and not finished on Play Hub. Side events
+    can run on after the main events are over, so they count too."""
     if ev.get("link") or not ev.get("divisions"):
         return False
     if not when(ev["start"]) - BEFORE <= now <= when(ev["end"]) + AFTER:
         return False
-    return not (data and data.get("status") == "complete")
+    return not (data and data.get("status") == "complete" and (side is None or side.get("done")))
+
+
+def is_soon(ev: dict, now: datetime) -> bool:
+    return has_side(ev) and when(ev["start"]) - SOON <= now < when(ev["start"])
+
+
+def has_side(ev: dict) -> bool:
+    return ev.get("kind") == "dlc" and bool(ev.get("divisions"))
 
 
 def pic_of(url: str | None) -> str | None:
@@ -122,7 +138,9 @@ def eliminated(client: Client, old: dict | None, phases: list, rounds: list, mat
     return res
 
 
-def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | None:
+def fetch_division(client: Client, div: dict, old: dict | None, log, side: bool = False) -> dict | None:
+    """One Play Hub event. Side events skip the standings that only the
+    bracket (seeds) and Best of Ink (out) need."""
     try:
         ev = client.event(div["id"])
     except ApiError as e:
@@ -185,7 +203,7 @@ def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | N
     # the top cut by how far each player got, so the bracket keeps these.
     seeds = (old or {}).get("seeds") or {}
     first_elim = next((i for i, p in enumerate(phases) if p["elim"]), None)
-    if not seeds and first_elim is not None and any(r["phase"] == first_elim for r in rounds):
+    if not side and not seeds and first_elim is not None and any(r["phase"] == first_elim for r in rounds):
         swiss = [r for r in rounds if r["phase"] < first_elim and r["standings"]]
         if swiss:
             cut = phases[first_elim]["cut"] or 8
@@ -225,7 +243,7 @@ def fetch_division(client: Client, div: dict, old: dict | None, log) -> dict | N
         "players": ev.get("starting_player_count") or ev.get("registered_user_count"),
         "capacity": ev.get("capacity"), "timezone": ev.get("timezone"),
         "phases": phases, "rounds": rounds, "matches": matches, "standings": standings, "seeds": seeds,
-        "out": eliminated(client, old, phases, rounds, matches, ev.get("display_status") == "complete"),
+        "out": {} if side else eliminated(client, old, phases, rounds, matches, ev.get("display_status") == "complete"),
         "people": people, "inks": inks,
     }
 
@@ -241,6 +259,63 @@ def fetch_event(client: Client, ev: dict, old: dict | None, log) -> dict:
         "slug": ev["slug"], "name": ev["name"], "kind": ev.get("kind"),
         "status": "complete" if done else "live" if started else "upcoming",
         "divisions": divs,
+    }
+
+
+# "DLC - Fri 2pm - Core Constructed", "Friday 14:00 - Core Constructed" -> "Core Constructed"
+TITLE_RE = re.compile(r"^(?:DLC\b[\s:-]*)?(?:(?:fri|sat|sun|mon|tue|wed|thu)[a-z]*\s+\d{1,2}:?(?:\d{2})?\s*(?:am|pm)?[\s-]+)?", re.I)
+
+
+# Cancelled events keep their registrations (one at Tampa had 954), so they're left out.
+CANCELED = "canceled"
+
+
+def side_name(title: str) -> str:
+    return TITLE_RE.sub("", title or "").strip() or title
+
+
+def fetch_side(client: Client, ev: dict, old: dict | None, log) -> dict | None:
+    """Every other Play Hub event the DLC's organizer runs that weekend, found
+    by store and date, so events missing from the Ticket planner's file count
+    too. The planner's names are used where it has them."""
+    olds = {d["id"]: d for d in (old or {}).get("events", [])}
+    names: dict[int, str] = {}
+    if ev.get("side"):
+        with open(HERE / ev["side"], "rb") as f:
+            for s in tomllib.load(f).get("side", []):
+                if s.get("playhub"):
+                    names[int(s["playhub"].rstrip("/").rsplit("/", 1)[1])] = s["name"]
+    mains = {d["id"] for d in ev["divisions"]}
+    try:
+        store = (client.event(ev["divisions"][0]["id"]).get("store") or {}).get("id")
+        found = {e["id"]: e for e in client.search_events(
+            store_id=store,
+            start_date_after=(when(ev["start"]) - timedelta(hours=12)).isoformat(),
+            start_date_before=when(ev["end"]).isoformat(),
+        ) if (e.get("store") or {}).get("id") == store} if store else {}
+    except ApiError as e:
+        log(f"  side events: search failed ({e}); keeping the old data")
+        return old
+    events = []
+    for eid in sorted((set(found) | set(names)) - mains):
+        was = olds.get(eid)
+        if was and was["status"] == "complete":
+            events.append(was)
+            continue
+        if found.get(eid, {}).get("display_status") == CANCELED:
+            continue
+        div = {"id": eid, "name": names.get(eid) or side_name(found[eid].get("name"))}
+        try:
+            got = fetch_division(client, div, was, log, side=True)
+        except ApiError as e:
+            log(f"  {div['name']} ({eid}): {e}; keeping the old data")
+            got = was
+        if got and got["status"] != CANCELED:
+            events.append(got)
+    events.sort(key=lambda d: (d["start"] or "", d["id"]))
+    return {
+        "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "slug": f"{ev['slug']}-side", "done": all(d["status"] == "complete" for d in events), "events": events,
     }
 
 
@@ -292,7 +367,8 @@ def main() -> None:
     events = [e for e in load_events() if not e.get("link")]
 
     if "--any-live" in args:
-        live = [e["slug"] for e in events if is_live(e, None, now) and is_live(e, newest(e["slug"]), now)]
+        live = [e["slug"] for e in events if is_live(e, None, now)
+                and is_live(e, newest(e["slug"]), now, newest(f"{e['slug']}-side") if has_side(e) else None)]
         log("Live: " + (", ".join(live) or "none"))
         sys.exit(0 if live else 1)
 
@@ -302,7 +378,14 @@ def main() -> None:
             data = newest(ev["slug"])
             ids = [d["id"] for d in (data or {}).get("divisions", [])]
             changed = data is not None and set(ids) != {d["id"] for d in ev["divisions"]} - set(data.get("missing", []))
-            if data is None or changed or is_live(ev, data, now):
+            side = newest(f"{ev['slug']}-side") if has_side(ev) else None
+            refresh = is_live(ev, data, now, side) or is_soon(ev, now)
+            if has_side(ev) and (side is None or refresh):
+                fresh = fetch_side(client, ev, side, log)
+                side = fresh and keep_stamp(fresh, side)
+            if side:
+                write(side)
+            if data is None or changed or refresh:
                 old = data
                 data = fetch_event(client, ev, data, log)
                 data["missing"] = sorted({d["id"] for d in ev["divisions"]} - {d["id"] for d in data["divisions"]})
@@ -321,6 +404,12 @@ def main() -> None:
         data["missing"] = sorted({d["id"] for d in ev["divisions"]} - {d["id"] for d in data["divisions"]})
         write(keep_stamp(data, old))
         log(f"  wrote {data_path(ev['slug']).relative_to(HERE.parent)}")
+        if has_side(ev):
+            was = read(f"{ev['slug']}-side")
+            side = fetch_side(client, ev, was, log)
+            if side:
+                write(keep_stamp(side, was))
+                log(f"  wrote {data_path(side['slug']).relative_to(HERE.parent)}")
 
 
 if __name__ == "__main__":

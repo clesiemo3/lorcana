@@ -122,7 +122,7 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
 - **Events** (`events/`, generated into `tools/events/`): a hub of event
   pages for CCQs and DLCs. Each page has standings with Play Hub's
   tiebreakers (OMW%, GW%, OGW%), round-by-round pairings with feature
-  matches, a top cut bracket seeded from final Swiss ranks, the stream, and
+  matches, a top cut bracket seeded from final Swiss ranks, a link to the stream, and
   a search that finds a name or team tag (`[RoV]`, any case) across every
   division. Where Play Hub shows deck ink colours (DLCs), players show them
   and a Meta tab adds the field by ink pair, non-mirror win rates, Day 2 and
@@ -133,6 +133,12 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     Hub keeps recalculating eliminated players' OMW% as their opponents play
     on, so `events/update.py` saves each player's rank and tiebreakers from
     the round they went out (`out` in the data).
+  - **Watch** (a tab on each event page) follows a list of players and team
+    tags across every main and side event of the weekend: playing now, upcoming
+    and completed, by event or by player. The list is kept in the browser and
+    shared by every event page. `events/update.py` finds a DLC's side events by
+    its organizer's Play Hub store and dates, and saves them to
+    `events/data/<slug>-side.json`, which the page loads only for this tab.
   - `events/events.toml` lists the events. Add one from its Play Hub
     link(s) with `uv run python3 events/add.py <url> [<url> ...] --stream <url>`
     (several links make one page with a division each), then fetch it with
@@ -149,7 +155,7 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     spends the planned tix. Plans export to Google Sheets with live formulas
     and save into their link. `events/side/TEMPLATE.toml` documents the schema.
   - While an event is live (its dates from `events.toml`, minus 2 hours,
-    plus 4, until Play Hub marks every division complete),
+    plus 4, until Play Hub marks every division and side event complete),
     `.github/workflows/events-refresh.yml` starts the deploy every 10 minutes
     and `events/update.py --ci` refreshes it. The cron checks every half
     hour, so nothing needs starting by hand; `gh workflow run

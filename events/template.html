@@ -81,7 +81,7 @@ $('#kicker').textContent = `Disney Lorcana · ${KIND[META.kind] || 'Event'}`;
 $('#title').textContent = META.name;
 // The share image names the division in its kicker, so it leaves it out here.
 const nPlayers = (m, div) => m?.played ? `${m.played.toLocaleString()} players${div && D.divisions.length > 1 ? ' in ' + m.div.name : ''}` : '';
-const subLine = (div = true) => [META.location, dates, nPlayers(M(), div)].filter(Boolean).join(' · ');
+const subLine = (div = true, m = M()) => [META.location, dates, nPlayers(m, div)].filter(Boolean).join(' · ');
 $('#links').innerHTML = [
   ...META.tickets ? [`<a class="tix" href="${esc(META.tickets)}">🎟️&ensp;Ticket planner</a>`] : [],
   ...D.divisions.map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(D.divisions.length > 1 ? d.name : 'Play Hub')} ↗</a>`),
@@ -213,12 +213,14 @@ const MODELS = D.divisions.map(model);
 
 // ---- state & routing --------------------------------------------------------
 const TABS = [['standings', 'Standings'], ['pairings', 'Pairings'], ['meta', 'Meta'], ['top', 'Top cut'], ['watch', 'Watch']];
-const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', msort: null, ink: '', feature: false };
+const state = { div: 0, tab: 'standings', q: localStorage.getItem('events-q') || '', p: null, r: null, br: null, mx: 'matches', field: 'all', msort: null, ink: '', feature: false, e: null, wby: localStorage.getItem('events-watch-by') || 'event' };
 const M = () => MODELS[state.div];
-// With no Play Hub divisions yet, M() is undefined and only the streams show.
+// The event the player popup is about: the division, or any event of the weekend from the Watch tab.
+const DM = () => state.e ? allModels().find(m => String(m.div.id) === state.e) : M();
+// With no Play Hub divisions yet, M() is undefined and there are no tabs.
 const tabsFor = m => TABS.filter(([k]) => (k === 'standings' && m) || (k === 'pairings' && m?.matches.length)
   || (k === 'meta' && m?.hasInks && m.matches.length) || (k === 'top' && m?.cutPhase && m.matches.length)
-  || (k === 'watch' && (META.streams || []).length));
+  || (k === 'watch' && m));
 const homeTab = () => tabsFor(M())[0]?.[0] || 'standings';
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -228,7 +230,9 @@ function readHash() {
   state.tab = tabs.includes(h.get('tab')) ? h.get('tab') : homeTab();
   if (h.has('q')) state.q = h.get('q');
   state.ink = h.get('ink') || '';
-  state.p = h.get('p'); state.r = h.has('r') ? +h.get('r') : null;
+  state.p = h.get('p'); state.e = state.p ? h.get('e') : null;
+  if (state.e && !DM()) loadSide();
+  state.r = h.has('r') ? +h.get('r') : null;
 }
 function writeHash(push) {
   const h = new URLSearchParams();
@@ -236,6 +240,7 @@ function writeHash(push) {
   if (state.tab !== homeTab()) h.set('tab', state.tab);
   if (state.tab === 'pairings' && state.r != null) h.set('r', state.r);
   if (state.p) h.set('p', state.p);
+  if (state.p && state.e) h.set('e', state.e);
   if (state.ink && state.tab === 'standings') h.set('ink', state.ink);
   const s = '#' + h.toString();
   if (s === location.hash || (s === '#' && !location.hash)) return;
@@ -512,30 +517,129 @@ function top() {
     ${champ && !shown.includes(last) ? `<p class="champ">🏆 ${avatar(champ)} <span><b>${esc(champ.name)}</b> won ${esc(M().div.name === 'Main event' ? META.name : M().div.name)}</span></p>` : ''}`;
 }
 
-function embed(url) {
-  try {
-    const u = new URL(url), host = location.hostname || 'localhost';
-    if (/twitch\.tv$/.test(u.hostname)) {
-      const ch = u.pathname.split('/').filter(Boolean)[0];
-      return `https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${host}&muted=true`;
-    }
-    if (/youtube\.com$|youtu\.be$/.test(u.hostname)) {
-      const id = u.searchParams.get('v') || (u.hostname === 'youtu.be' ? u.pathname.slice(1) : u.pathname.match(/\/(?:live|embed)\/([\w-]+)/)?.[1]);
-      if (id) return `https://www.youtube.com/embed/${id}`;
-    }
-  } catch {}
-  return null;
+// ---- watch: people you follow, across every event of the weekend ---------------
+// The list (names and team tags) is kept in this browser and shared by every event page.
+// Someone found by name in one event is followed by Play Hub id in the rest, whatever
+// name they registered with there.
+const WATCH_MAX = 100;  // people shown at once, so a one-letter search can't draw the whole field
+// Spaces don't count: "LincTheSink" finds "Linc The Sink", and "[RoV] Jimmy" finds "[ROV]Jimmy".
+const wkey = s => norm(s).replace(/\s+/g, '');
+const WL = {
+  get() { try { const a = JSON.parse(localStorage.getItem('events-watch')); return Array.isArray(a) ? a : []; } catch { return []; } },
+  set(a) { localStorage.setItem('events-watch', JSON.stringify(a)); },
+  add(text) {
+    const a = this.get();
+    for (const t of text.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)) if (!a.some(x => wkey(x) === wkey(t))) a.push(t);
+    this.set(a);
+  },
+};
+const SIDE = { state: META.side ? 'idle' : 'none', models: [], updated: META.side?.updated, done: !META.side || META.side.done };
+async function loadSide() {
+  if (SIDE.state !== 'idle') return;
+  SIDE.state = 'loading';
+  const v = latest?.side > SIDE.updated ? latest.side : SIDE.updated;
+  const d = await getJSON(`${META.side.data}?v=${encodeURIComponent(v)}`, 30000, 'default');
+  SIDE.state = d ? 'ready' : 'failed';
+  if (d) { SIDE.models = d.events.map(model); SIDE.updated = d.updated; SIDE.done = d.done; }
+  if (state.tab === 'watch' || state.e) render();
 }
+const allModels = () => [...MODELS, ...SIDE.models];
+
+// Where one player stands in one event: { m, p, kind: 'live' | 'next' | 'done', rec, note }, or null if they never played.
+function watchEntry(m, p) {
+  const over = m.div.status === 'complete';
+  if (!m.matches.length) return over ? null : { m, p, kind: 'next' };
+  const res = [...p.res].sort((a, b) => a.m.r.i - b.m.r.i), last = res[res.length - 1];
+  if (!last) return null;
+  const now = m.rounds.filter(r => r.ms.length).pop();
+  const open = !last.out;
+  const lostCut = last.m.r.ph.elim && last.out === 'L';
+  // Not paired in the newest phase: they missed that cut.
+  // On a DLC's first night the Day 2 field is known (m.day2) before it's paired.
+  const missed = now.phase > last.m.r.phase || (m.day2.size > 0 && last.m.r.phase === m.swissPhases[0].i && !m.day2.has(p));
+  const done = over || (!open && (lostCut || missed || p.st?.dropped));
+  return { m, p, kind: done ? 'done' : 'live', rec: m.recThrough(p, 1e9), last, open };
+}
+function watchPeople() {
+  const terms = WL.get(), keys = terms.map(wkey), counts = terms.map(() => new Set()), names = new Map();
+  for (const m of allModels()) for (const p of m.players.values()) {
+    const n = wkey(p.name);
+    keys.forEach((t, i) => { if (n.includes(t)) { counts[i].add(p.uid); names.set(p.uid, true); } });
+  }
+  const all = [...names.keys()], uids = all.slice(0, WATCH_MAX), entries = [];
+  for (const m of allModels()) for (const uid of uids) {
+    const p = m.players.get(uid), e = p && watchEntry(m, p);
+    if (e) entries.push(e);
+  }
+  return { terms, counts, total: all.length, entries };
+}
+const evTime = m => m.div.start ? new Date(m.div.start).toLocaleString(undefined, { timeZone: tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+const startOf = m => new Date(m.div.start || 0).getTime();
+const resStr = x => `<span class="${x.out}">${x.out}</span>${x.games ? ' ' + gameStr(...x.games) : ''}`;
+function watchDetail({ m, p, kind, last, open }, byPlayer) {
+  if (kind === 'next') return byPlayer ? `Starts ${esc(evTime(m))}` : '';
+  const x = last, vs = x.opp ? ` vs ${esc(x.opp.name)}` : '';
+  if (kind === 'live') return open
+    ? `<b class="now">${esc(x.m.r.short)}${x.m.table != null ? ` · Table ${x.m.table}` : ''}</b>${vs}${x.opp ? ` <span class="nw">(${recStr(m.recThrough(x.opp, 1e9))})</span>` : ''}`
+    : `${esc(x.m.r.short)} ${x.m.bye ? 'bye' : resStr(x) + vs} · waiting for the next round`;
+  const tags = [p.finish ? `<span class="tag">${esc(p.finish)}</span>` : m.day2.has(p) ? '<span class="tag">Day 2</span>' : '',
+    p.st?.dropped && !p.finish ? '<span class="tag drop">Dropped</span>' : ''].filter(Boolean).join(' ');
+  return [tags, m.div.status === 'complete' ? '' : `Out after ${esc(x.m.r.short)}`].filter(Boolean).join(' ');
+}
+function watchRow(e, byPlayer) {
+  const { m, p, kind, rec } = e, detail = watchDetail(e, byPlayer);
+  const title = byPlayer ? `<b>${esc(m.div.name)}</b>` : `${avatar(p)}<b>${esc(p.name)}</b>${inkDots(p.inks)}`;
+  const sub = [byPlayer && kind !== 'next' ? esc(evTime(m)) : '', detail].filter(Boolean).join(' · ');
+  const tag = byPlayer && kind !== 'done' ? `<span class="tag ${kind}">${kind === 'live' ? 'Playing' : 'Upcoming'}</span>` : '';
+  return `<button class="wrow" data-p="${p.uid}" data-e="${m.div.id}"><span class="wm"><span class="who">${title}${tag}</span>${sub ? `<span class="wsub">${sub}</span>` : ''}</span>
+    ${kind === 'next' ? '' : `<span class="wr"><b>${recStr(rec)}</b>${p.rank ? `<small>#${p.rank} of ${m.played.toLocaleString()}</small>` : ''}</span>`}</button>`;
+}
+function watchEventCard(m, es) {
+  const cur = m.rounds.filter(r => r.ms.length).pop();
+  const about = [evTime(m), m.matches.length ? `${m.played.toLocaleString()} entries` : `${m.players.size.toLocaleString()} registered`,
+    cur && m.div.status !== 'complete' ? `${cur.label}: ${cur.ms.filter(x => x.done).length} of ${cur.ms.length} results in` : ''].filter(Boolean).join(' · ');
+  es.sort((a, b) => (a.p.rank ?? 1e9) - (b.p.rank ?? 1e9) || a.p.name.localeCompare(b.p.name));
+  return `<div class="card wcard"><div class="wh"><h3>${esc(m.div.name)}</h3><small>${esc(about)} · <a class="nw" href="${esc(m.div.url)}" target="_blank" rel="noopener">Play Hub ↗</a></small></div>${es.map(e => watchRow(e)).join('')}</div>`;
+}
+// On the list by name or team tag.
+const watched = p => WL.get().some(t => wkey(p.name).includes(wkey(t)));
+function groupBy(list, key) { const g = new Map(); for (const x of list) { const k = key(x); g.has(k) ? g.get(k).push(x) : g.set(k, [x]); } return g; }
 function watch() {
-  return (META.streams || []).map(s => {
-    const src = embed(s.url);
-    return `<div class="card pad" style="margin-bottom:16px"><h3 class="sec"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name || s.url)} ↗</a></h3>
-      ${src ? `<div class="player"><iframe src="${esc(src)}" allowfullscreen allow="autoplay; fullscreen" title="${esc(s.name || 'Stream')}"></iframe></div>` : ''}</div>`;
-  }).join('') + '<p class="note">Feature matches on the Pairings tab are the ones most likely on stream.</p>';
+  loadSide();
+  const { terms, counts, total, entries } = watchPeople();
+  const loading = SIDE.state === 'loading';
+  const form = `<form class="wadd" id="wadd"><input class="search" id="wq" placeholder="Name or tag, e.g. [RoV]" aria-label="Add a player name or team tag" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button class="btn primary">Add</button></form>
+    ${terms.length ? `<div class="pills wchips">${terms.map((t, i) => `<span class="chip">${esc(t)} <small>${counts[i].size}</small><button data-unwatch="${i}" aria-label="Stop watching ${esc(t)}">×</button></span>`).join('')}</div>` : ''}`;
+  const status = loading ? '<p class="note">Loading side events…</p>'
+    : SIDE.state === 'failed' ? '<p class="note">Couldn\'t load the side events, so only the main events are shown. <button class="linkish" data-sideretry="1">Try again</button></p>' : '';
+  if (!terms.length) return `${form}${status}<div class="card"><p class="empty">Add players and team tags to follow them across ${SIDE.state === 'none' ? 'this event' : 'every main and side event this weekend'}: who's playing now, who's done, and what they're registered for next. Your list is saved in this browser and used on every event page.</p></div>`;
+  if (!entries.length) return `${form}${status}${loading ? '' : '<div class="card"><p class="empty">Nobody on your list is in these events. Names have to match what they use on Play Hub, or part of it.</p></div>'}`;
+  const by = state.wby, person = by === 'player';
+  const views = `<div class="bar"><div class="pills"><button class="pill" data-wby="event" aria-pressed="${!person}">By event</button><button class="pill" data-wby="player" aria-pressed="${person}">By player</button></div>
+    ${total > WATCH_MAX ? `<span class="note" style="margin:0">${total.toLocaleString()} people match; showing ${WATCH_MAX}. Use longer names to narrow it down.</span>` : ''}</div>`;
+  let body;
+  if (person) {
+    const rank = { live: 0, next: 1, done: 2 };
+    const people = [...groupBy(entries, e => e.p.uid).values()].map(es => {
+      // Playing now, then what's next, then finished events, newest first.
+      es.sort((a, b) => rank[a.kind] - rank[b.kind] || (a.kind === 'done' ? -1 : 1) * (startOf(a.m) - startOf(b.m)));
+      const sum = { W: 0, L: 0, D: 0 };
+      for (const e of es) if (e.rec) for (const k in sum) sum[k] += e.rec[k];
+      return { es, p: es[0].p, sum, played: es.some(e => e.rec), k: rank[es[0].kind] };
+    }).sort((a, b) => a.k - b.k || norm(a.p.name).localeCompare(norm(b.p.name)));
+    body = `<div class="wgrid">${people.map(({ es, p, sum, played }) => `<div class="card wcard"><div class="wh"><h3 class="who">${avatar(p)}<span>${esc(p.name)}</span></h3><small>${es.length} event${es.length > 1 ? 's' : ''}${played ? ` · ${recStr(sum)} overall` : ''}</small></div>${es.map(e => watchRow(e, true)).join('')}</div>`).join('')}</div>`;
+  } else {
+    body = [['live', 'Playing now'], ['next', 'Upcoming'], ['done', 'Completed']].map(([k, label]) => {
+      const es = entries.filter(e => e.kind === k); if (!es.length) return '';
+      const evs = [...groupBy(es, e => e.m)].sort((a, b) => (k === 'done' ? -1 : 1) * (startOf(a[0]) - startOf(b[0])));
+      return `<h2 class="wsec">${label} <small>${new Set(es.map(e => e.p.uid)).size} player${new Set(es.map(e => e.p.uid)).size > 1 ? 's' : ''}</small></h2><div class="wgrid">${evs.map(([m, x]) => watchEventCard(m, x)).join('')}</div>`;
+    }).join('');
+  }
+  return `${form}${status}${views}${body}${META.side ? '<p class="note" style="margin-top:14px">Team events on Play Hub usually list one player per team, so teammates may not show up.</p>' : ''}`;
 }
 
 function drawer() {
-  const p = state.p && M()?.players.get(state.p);
+  const p = state.p && DM()?.players.get(state.p);
   $('#drawer').hidden = $('#scrim').hidden = !p;
   document.body.style.overflow = p ? 'hidden' : '';
   if (!p || SH.uid !== p.uid) { SH.uid = null; SH.file = null; if (SH.url) URL.revokeObjectURL(SH.url); SH.url = null; }
@@ -546,9 +650,9 @@ function drawer() {
     <div class="who" style="gap:12px;margin-top:4px">${avatar(p).replace('class="avatar"', 'class="avatar" style="width:48px;height:48px;font-size:1rem"')}<div><h2>${esc(p.name)}</h2>
     <div style="color:var(--muted);font-size:.9rem">${inkDots(p.inks)} ${a.deck ? `<b style="color:var(--text)">${esc(a.deck)}</b> · ` : ''}${esc(p.inks.join(' / '))}${p.finish ? ` <span class="tag">${esc(p.finish)}</span>` : ''}${s?.dropped ? ' <span class="tag drop">Dropped</span>' : ''}</div></div></div>
     <div class="stats">
-      <div class="stat"><div class="l">Rank</div><div class="v">${p.rank ?? '–'}${p.rank && M().played ? `<small style="color:var(--muted);font-weight:400"> of ${M().played}</small>` : ''}</div></div>
+      <div class="stat"><div class="l">Rank</div><div class="v">${p.rank ?? '–'}${p.rank && DM().played ? `<small style="color:var(--muted);font-weight:400"> of ${DM().played}</small>` : ''}</div></div>
       <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div>${p.cut.W + p.cut.L + p.cut.D ? `<div class="l" style="text-transform:none;letter-spacing:0;white-space:nowrap">Swiss ${recStr(p.swiss)}<br>Top cut ${recStr(p.cut)}</div>` : ''}</div>
-      <div class="stat"><div class="l">Points</div><div class="v">${M().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts}</div></div>
+      <div class="stat"><div class="l">Points</div><div class="v">${DM().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts}</div></div>
       <div class="stat"><div class="l">OMW</div><div class="v">${pct(s?.omw)}</div></div>
       <div class="stat"><div class="l">GW</div><div class="v">${pct(s?.gw)}</div></div>
       <div class="stat"><div class="l">OGW</div><div class="v">${pct(s?.ogw)}</div></div>
@@ -557,7 +661,7 @@ function drawer() {
       <div class="ann" style="margin:0 0 8px"><input class="arch" id="shdeck" list="al-me" value="${esc(a.deck || '')}" placeholder="Your deck, e.g. Amber/Steel Songs" aria-label="Your deck" autocomplete="off">
         <datalist id="al-me">${[...new Set([p.inks.join(' / '), ...ANN.archs()].filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist></div>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="shnames"${a.names !== false ? ' checked' : ''}> Show opponent names on the image</label></div>`
-      : res.length ? `<div style="margin:0 0 12px"><button class="btn primary" data-act="start">📸 Share my run</button></div>` : ''}
+      : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">${res.length ? '<button class="btn primary" data-act="start">📸 Share my run</button>' : ''}<button class="btn" data-act="watch" aria-pressed="${watched(p)}">${watched(p) ? '★ Watching' : '☆ Watch'}</button></div>`}
     ${res.length ? `<div class="runs">${res.map(x => {
       const ri = x.m.r.i, pd = a.pd?.[ri], arch = a.a?.[ri] || '';
       return `<div class="run">
@@ -582,7 +686,7 @@ function drawer() {
 // Notes a player adds to their run (on the play/draw in game 1, opponent's deck),
 // kept in localStorage per event, division and player.
 const ANN = {
-  key: p => `run:${META.slug}:${M().div.id}:${p.uid}`,
+  key: p => `run:${META.slug}:${DM().div.id}:${p.uid}`,
   get(p) { try { return JSON.parse(localStorage.getItem(this.key(p))) || {}; } catch { return {}; } },
   set(p, v) { localStorage.setItem(this.key(p), JSON.stringify(v)); },
   archs() { try { return JSON.parse(localStorage.getItem('run:archs')) || []; } catch { return []; } },
@@ -600,7 +704,7 @@ function shMsg(s) { const el = $('#shmsg'); if (el) el.textContent = s; }
 function queueCard(ms = 250) {
   clearTimeout(SH.timer);
   SH.timer = setTimeout(async () => {
-    const p = M().players.get(SH.uid), seq = ++SH.seq;
+    const p = DM().players.get(SH.uid), seq = ++SH.seq;
     if (!p) return;
     const c = await runCard(p, ANN.get(p));
     c.toBlob(b => {
@@ -638,9 +742,9 @@ async function runCard(p, a) {
   const MUTED = '#a49db3', TEXT = '#eeeaf5', GOLD = '#f0c35a', BOX = 'rgba(255,255,255,.06)';
   // header
   if ('letterSpacing' in g) g.letterSpacing = '3px';
-  T([META.name, MODELS.length > 1 ? M().div.name : ''].filter(Boolean).join(' · ').toUpperCase(), P, 90, '700 24px Inter', GOLD, W - 2 * P);
+  T([META.name, allModels().length > 1 ? DM().div.name : ''].filter(Boolean).join(' · ').toUpperCase(), P, 90, '700 24px Inter', GOLD, W - 2 * P);
   if ('letterSpacing' in g) g.letterSpacing = '0px';
-  T(subLine(false), P, 126, '400 24px Inter', MUTED, W - 2 * P);
+  T(subLine(false, DM()), P, 126, '400 24px Inter', MUTED, W - 2 * P);
   // ink disc in place of the avatar (Play Hub's pictures can't be drawn into a canvas)
   const cx = P + 44, cy = 210, inks = p.inks.length ? p.inks : ['Steel'];
   inks.forEach((k, i) => { g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 44, Math.PI / 2 + i * 2 * Math.PI / inks.length, Math.PI / 2 + (i + 1) * 2 * Math.PI / inks.length); g.closePath(); g.fillStyle = INKC[k] || '#888'; g.fill(); });
@@ -654,8 +758,8 @@ async function runCard(p, a) {
   const pdRec = { P: { W: 0, L: 0, D: 0 }, D: { W: 0, L: 0, D: 0 } };
   for (const x of res) { const k = a.pd?.[x.m.r.i]; if (k && x.out) pdRec[k][x.out]++; }
   const hasPD = res.some(x => a.pd?.[x.m.r.i] && x.out);
-  const boxes = [['Rank', p.rank ? '#' + p.rank : '–', p.rank && M().played ? `/ ${M().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
-    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(M().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts)]];
+  const boxes = [['Rank', p.rank ? '#' + p.rank : '–', p.rank && DM().played ? `/ ${DM().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
+    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(DM().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts)]];
   const bw = (W - 2 * P - 3 * 14) / 4;
   boxes.forEach(([l, v, sub], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
     if ('letterSpacing' in g) g.letterSpacing = '2px'; T(l.toUpperCase(), x + 18, 346, '600 18px Inter', MUTED, bw - 30); if ('letterSpacing' in g) g.letterSpacing = '0px';
@@ -697,10 +801,15 @@ async function runCard(p, a) {
 function render() {
   renderDivs(); renderTabs();
   $('#sub').textContent = subLine();
-  $('.bar').style.display = MODELS.length ? '' : 'none';
+  // The Watch tab has its own list and covers every division.
+  $('.bar').style.display = MODELS.length && state.tab !== 'watch' ? '' : 'none';
   if (!MODELS.length && !tabsFor(M()).length) { $('#view').innerHTML = '<p class="empty">Results appear here once the event is on Play Hub.</p>'; return; }
   const v = { standings, pairings, meta, top, watch }[state.tab] || standings;
+  // Redrawing (side events arriving) must not lose a name being typed.
+  const wq = $('#wq'), typed = wq?.value, typing = wq && document.activeElement === wq;
   $('#view').innerHTML = v();
+  if (typed && $('#wq')) $('#wq').value = typed;
+  if (typing) $('#wq')?.focus({ preventScroll: true });
   scrollCues();
   drawer();
 }
@@ -716,7 +825,7 @@ qEl.addEventListener('input', () => {
 document.addEventListener('click', e => {
   const sb = e.target.closest('#drawer [data-pd], #drawer [data-act]');
   if (sb) {
-    const p = M().players.get(state.p); if (!p) return;
+    const p = DM()?.players.get(state.p); if (!p) return;
     const act = sb.dataset.act;
     if (sb.dataset.pd) {
       const a = ANN.get(p), ri = sb.dataset.ri; a.pd ||= {};
@@ -726,6 +835,12 @@ document.addEventListener('click', e => {
       return queueCard(100);
     }
     if (act === 'start') { SH.uid = p.uid; drawer(); $('#drawer').scrollTop = 0; return queueCard(0); }
+    if (act === 'watch') {
+      // Unwatching drops every entry that matches only by this name; a team tag stays, since it covers others.
+      if (watched(p)) { const a = WL.get().filter(x => wkey(x) !== wkey(p.name)); if (a.length < WL.get().length) WL.set(a); else { state.tab = 'watch'; return go({ p: null, e: null }); } }
+      else WL.add(p.name.replace(/[,;]+/g, ' '));
+      return render();
+    }
     if (act === 'done') { SH.uid = null; return drawer(); }
     if (!SH.file) return;
     if (act === 'share') navigator.share({ files: [SH.file], title: `${p.name} · ${META.name}` }).catch(err => { if (err.name !== 'AbortError') shMsg('Sharing didn\'t work here; try Download.'); });
@@ -734,9 +849,9 @@ document.addEventListener('click', e => {
     if (act === 'dl') { const l = Object.assign(document.createElement('a'), { href: SH.url, download: SH.file.name }); document.body.append(l); l.click(); l.remove(); }
     return;
   }
-  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-msort],[data-inkclear],[data-close],#scrim');
+  const t = e.target.closest('[data-div],[data-tab],[data-p],[data-r],[data-br],[data-mx],[data-field],[data-msort],[data-inkclear],[data-unwatch],[data-wby],[data-sideretry],[data-close],#scrim');
   if (!t) return;
-  if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null });
+  if (t.id === 'scrim' || t.hasAttribute('data-close')) return go({ p: null, e: null });
   if (t.dataset.div != null) return go({ div: +t.dataset.div, p: null, r: null, br: null, tab: tabsFor(MODELS[+t.dataset.div]).some(([k]) => k === state.tab) ? state.tab : homeTab() });
   if (t.dataset.tab) return go({ tab: t.dataset.tab });
   if (t.dataset.r != null) return go({ r: +t.dataset.r });
@@ -753,40 +868,50 @@ document.addEventListener('click', e => {
     return;
   }
   if (t.dataset.inkclear) { state.ink = ''; writeHash(false); return render(); }
-  if (t.dataset.p) return go({ p: t.dataset.p });
+  if (t.dataset.unwatch) { WL.set(WL.get().filter((_, i) => i !== +t.dataset.unwatch)); return render(); }
+  if (t.dataset.wby) { state.wby = t.dataset.wby; localStorage.setItem('events-watch-by', state.wby); return render(); }
+  if (t.dataset.sideretry) { SIDE.state = 'idle'; return render(); }
+  // An opponent in the popup is in the same event as the popup.
+  if (t.dataset.p) return go({ p: t.dataset.p, e: t.closest('#drawer') ? state.e : t.dataset.e || null });
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'feat') { state.feature = e.target.checked; render(); }
   if (e.target.id === 'inksel') { state.ink = e.target.value; writeHash(false); render(); }
-  const p = state.p && M()?.players.get(state.p);
+  const p = state.p && DM()?.players.get(state.p);
   if (e.target.id === 'shnames' && p) { const a = ANN.get(p); a.names = e.target.checked; ANN.set(p, a); queueCard(0); }
   if (e.target.dataset.arch != null || e.target.id === 'shdeck') ANN.remember(e.target.value);
 });
 document.addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'shdeck') {
-    const p = M().players.get(state.p); if (!p) return;
+    const p = DM()?.players.get(state.p); if (!p) return;
     const a = ANN.get(p);
     if (e.target.value.trim()) a.deck = e.target.value; else delete a.deck;
     ANN.set(p, a); return queueCard();
   }
   if (e.target.dataset?.arch == null) return;
-  const p = M().players.get(state.p); if (!p) return;
+  const p = DM()?.players.get(state.p); if (!p) return;
   const a = ANN.get(p); a.a ||= {};
   if (e.target.value.trim()) a.a[e.target.dataset.arch] = e.target.value; else delete a.a[e.target.dataset.arch];
   ANN.set(p, a); queueCard();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.p) go({ p: null }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.p) go({ p: null, e: null }); });
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'wadd') return;
+  e.preventDefault();
+  const el = $('#wq'), v = el.value; el.value = '';
+  WL.add(v); render();
+});
 const sync = () => { if (planLink()) return; readHash(); if (qEl.value !== state.q) qEl.value = state.q; render(); };
 window.addEventListener('popstate', sync);
 window.addEventListener('hashchange', sync);
 readHash(); qEl.value = state.q; writeHash(false); render();
 
 // ---- fresh data -------------------------------------------------------------
-if (D.status !== 'complete') {
+if (D.status !== 'complete' || !SIDE.done) {
   const check = async () => {
     const v = await getJSON(`${META.version}?t=${Date.now()}`, 8000);
-    if (v?.updated > D.updated) $('#newdata').hidden = false;
+    if (v?.updated > D.updated || (state.tab === 'watch' && v?.side > SIDE.updated)) $('#newdata').hidden = false;
   };
   setInterval(check, 90000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
