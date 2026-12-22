@@ -64,8 +64,9 @@ def highlight(category: str, players: int, r: dict) -> dict | None:
                 return {"label": f"Top {n}", "tier": "top" if r.get("made_top_cut") else "good"}
         return None
     if category == "DLC":
-        if r.get("made_top_cut"):
-            return {"label": f"Top {_bucket(rank)}", "tier": "top"}
+        # Placement first; a win count only for finishes outside the top 64.
+        if rank <= 64 or r.get("made_top_cut"):
+            return {"label": f"Top {_bucket(rank)}", "tier": "top" if r.get("made_top_cut") else "good"}
         return {"label": f"{wins} wins", "tier": "good"} if wins >= 6 else None
     if category == "LCQ":
         return {"label": f"{wins} wins", "tier": "good"} if wins >= 4 else None
