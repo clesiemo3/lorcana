@@ -44,6 +44,12 @@ def when(ev: dict) -> str:
     return day if a.date() == b.date() else f"{a:%b} {a.day} – {day}"
 
 
+def player_count(div: dict) -> int:
+    """People paired at least once, as on the event page; sign-ups until round 1 is paired."""
+    paired = {uid for m in div["matches"] for uid in m[2:4] if uid is not None}
+    return len(paired) or div.get("players") or 0
+
+
 def planner(ev: dict) -> str:
     """The Ticket planner page, for events with side events
     (events.toml `side = "side/<slug>.toml"`)."""
@@ -101,7 +107,7 @@ def build(out_dir: Path) -> Path:
                 (out / f"{tickets}.html").write_text(planner(ev), encoding="utf-8")
         else:
             continue  # no data yet: update.py hasn't fetched it
-        players = sum((d.get("players") or 0) for d in data["divisions"]) if data else None
+        players = sum(player_count(d) for d in data["divisions"]) if data else None
         cards.append({
             "href": href, "name": ev["name"], "kind": KIND.get(ev.get("kind"), ""), "status": status,
             "start": ev["start"], "end": ev["end"], "tz": ev.get("timezone"), "location": ev.get("location"),

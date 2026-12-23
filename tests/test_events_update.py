@@ -358,6 +358,12 @@ class Stamp(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
+    def test_hub_counts_people_who_played(self):
+        self.assertEqual(build.player_count(saved("ccq-collector-store-2026-12", 0)), 146)  # 170 signed up
+        div = tiny(1)
+        self.assertEqual(build.player_count({**div, "players": 9}), 4)
+        self.assertEqual(build.player_count({**div, "players": 9, "matches": []}), 9)  # not started
+
     def test_pages_carry_the_results_logic(self):
         """The logic the Node tests cover is what's inside every built page."""
         with tempfile.TemporaryDirectory() as tmp:
