@@ -69,9 +69,10 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   (1298647) and Infinity (1294133) events; `players.toml` holds full names.
 
 - Walk to Milwaukee (`tools/walk.html`, Dec 23 2026 to Feb 18 2027): steps come live from the user's Google Sheet
-  "Walk to Milwaukee steps", published to the web as CSV (Date, Steps, Gym, Note, Link), so daily updates need no
-  deploy. The goal is `GOAL`; the lead and "How it works" repeat its numbers. Local sample data: `?demo=33&avg=3000`.
-  RoV style: `rov.css` is pasted in unchanged.
+  "Walk to Milwaukee steps", published to the web (entire document), so new steps and people need no deploy. One tab
+  per person, named after them: Date, Steps, Gym, Note, Link, Daily goal (first row only; blank means `DAILY`).
+  The page finds the tabs by parsing the published `pubhtml`; if walkers vanish, check whether Google changed that.
+  `#Name` links to a person. Local sample data: `?demo=33`. RoV style: `rov.css` is pasted in unchanged.
 
 ## Play Hub client
 - All Play Hub calls go through `lorcana-common` (`lorcana_common.playhub`, `../lorcana-common`,
