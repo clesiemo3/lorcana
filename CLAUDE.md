@@ -68,6 +68,11 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - Worlds Hub: results from the core main event (1294131), decklists from the Super Sealed
   (1298647) and Infinity (1294133) events; `players.toml` holds full names.
 
+- Walk to Milwaukee (`tools/walk.html`, Dec 23 2026 to Feb 18 2027): steps come live from the user's Google Sheet
+  "Walk to Milwaukee steps", published to the web as CSV (Date, Steps, Gym, Note, Link), so daily updates need no
+  deploy. The goal is `GOAL`; the lead and "How it works" repeat its numbers. Local sample data: `?demo=33&avg=3000`.
+  RoV style: `rov.css` is pasted in unchanged.
+
 ## Play Hub client
 - All Play Hub calls go through `lorcana-common` (`lorcana_common.playhub`, `../lorcana-common`,
   git dependency in `pyproject.toml`; `uv run` installs it). `rov_roster/lsa/` keeps only the
