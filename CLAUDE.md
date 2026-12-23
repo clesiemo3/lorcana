@@ -29,6 +29,12 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - While an event is live, `.github/workflows/events-refresh.yml` starts the deploy every
   10 minutes (`events/update.py --ci`); nothing is committed mid-event.
   `gh workflow run events-refresh.yml` starts it sooner. GitHub's own cron is often late.
+- `events/watch.py` looks for news on events with an `[event.watch]` table: links new Play Hub
+  divisions and side events (commit + push), and emails about changed organizer pages, missing divisions and
+  repeated failures. Run it plain for a dry run. `scripts/events-watch.{service,timer}` run `--job` on the Pi
+  every 10 minutes; it checks weekly, then hourly in the last 7 days, then every run from the evening before.
+  Unlisted Play Hub events aren't in its search: a person has to add those.
+  The timer is not turned on yet (2026-12-22): it waits for the user's OK. Update this line when it is.
 - Brackets seed from final Swiss ranks (1v8, 4v5, 3v6, 2v7). Standings use Play Hub tiebreakers.
 - Records and points include top cut (only the Worlds hub keeps Swiss-only records).
 - Best of Ink: a pair's best player is its highest rank at the end of the round its last player was

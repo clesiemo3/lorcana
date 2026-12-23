@@ -21,6 +21,8 @@ Collect these before editing, with a source URL for each:
   division. They often appear only about a week before the event, when decklist
   submission opens. If they don't exist yet, use `pending` placeholders (step 2b).
 - **Streams**: usually `https://www.twitch.tv/disneylorcana` for DLCs.
+- **Badge sales** (Pastimes DLCs): `https://events.leapevents.com/tickets/dlc<city><year>`. Open it
+  in the built-in browser; plain fetches get stuck in its queue.
 - **Side events** (only for events with them, which means most DLCs): the
   organizer's side-event page. For Pastimes-run DLCs that's
   `https://www.pastimesevents.com/dlc-<city>-<year>-side-events/`. The main event
@@ -90,10 +92,17 @@ The stub goes in `events/data/<slug>.json`, on one line:
 {"updated":"<now, ISO UTC>","slug":"<slug>","name":"<name>","kind":"dlc","status":"upcoming","divisions":[],"missing":[]}
 ```
 
-The page shows "Play Hub links coming: …" for `pending`. If the event has no
-side events either, the page shows only a notice and its links.
+The page shows "Play Hub links coming: …" for `pending`. Add an `[event.info]` table
+(badges, sale time and link, format notes; copy DLC Milwaukee's) for a panel that shows
+until the event starts, and an `[event.watch]` table so `events/watch.py` finds the Play
+Hub links by itself (see CLAUDE.md, Events hub). List only divisions the organizer has
+announced; the checker adds a CCQ even if it isn't in `pending`.
 
 ### c. When the Play Hub links arrive
+
+For an event with `[event.watch]`, run `uv run python3 events/watch.py --apply`: it adds
+the divisions and the side file's `playhub` links. Unlisted Play Hub events (DLC Tampa's
+Youth 8–12) never show in its search; add those by hand as below.
 
 `add.py` refuses an existing slug, so edit the block by hand. For each
 division, add `{ id = <id>, name = "<name>" }` to `divisions`, and remove that

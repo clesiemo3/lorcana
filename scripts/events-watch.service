@@ -1,0 +1,15 @@
+[Unit]
+Description=Events hub: look for new Play Hub links and organizer page changes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/code/lorcana/static-lorcana
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=GIT_TERMINAL_PROMPT=0 PYTHONUNBUFFERED=1
+ExecStart=%h/.local/bin/uv run python3 events/watch.py --job
+StandardOutput=append:%h/logs/lorcana-jobs/events-watch.log
+StandardError=append:%h/logs/lorcana-jobs/events-watch.log
+TimeoutStartSec=9min
+Nice=5

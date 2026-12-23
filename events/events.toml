@@ -14,6 +14,9 @@
 #   pending   division names not on Play Hub yet, shown as "Play Hub soon" placeholders.
 #   side      side events for the Ticket planner page (<slug>-tickets.html): side/<slug>.toml (schema in that file).
 #             An event with side events gets a page before it has any Play Hub divisions.
+#   [event.info]   badge prices and sale time, format notes: a panel on the page until the event starts.
+#   [event.watch]  what events/watch.py checks: the organizer's Play Hub store id, the venue city, and
+#                  a WordPress search URL for the organizer's pages. It links new divisions by itself.
 
 [[event]]
 slug = "ccq-collector-store-2026-12"
@@ -74,3 +77,41 @@ divisions = [
   { id = 1329467, name = "Youth 8–12" },
 ]
 side = "side/dlc-tampa-2026.toml"
+
+[[event]]
+slug = "dlc-milwaukee-2027"
+name = "DLC Milwaukee"
+kind = "dlc"
+location = "Baird Center, Milwaukee, WI"
+timezone = "America/Chicago"
+start = "2027-02-19T16:00:00+00:00"
+end = "2027-02-22T02:00:00+00:00"
+streams = [{ name = "Disney Lorcana on Twitch", url = "https://www.twitch.tv/disneylorcana" }]
+divisions = []
+pending = ["Main Event 1", "Main Event 2", "Youth 13–17", "Youth 8–12"]
+
+[event.watch]
+store = 17203  # Pastimes Events
+city = "Milwaukee"
+pages = "https://www.pastimesevents.com/wp-json/wp/v2/pages?search=milwaukee+2027"
+
+[event.info]
+source = "https://www.pastimesevents.com/dlcmke27/"
+checked = "2026-12-22"
+on_sale = "2026-12-29T17:00:00+00:00"  # noon ET, 11 AM in Milwaukee
+buy = "https://events.leapevents.com/tickets/dlcmilwaukee2027"
+badges = [
+  { name = "Competitor", cost = 85, note = "Main Event 1 or 2 (not both), side event access and 2,400 Prize Tix" },
+  { name = "Youth Competitor", cost = 50, note = "Youth division, side event access, 2,400 Prize Tix and a free Guardian entry" },
+  { name = "Attendee", cost = 35, note = "Side event access and 2,400 Prize Tix" },
+]
+schedule = [
+  { name = "Main Event 1", note = "Fri: 8 rounds, cut at 18 points. Sat: 7 rounds. Sun: top 8." },
+  { name = "Main Event 2", note = "Sat: 8 rounds, cut at 18 points. Sun: 3 rounds, with a top 8 cut." },
+  { name = "Youth 8–12 and 13–17", note = "Sat: Swiss, rounds set by enrollment. Top 8 may run Sunday." },
+]
+notes = [
+  "Main events and youth divisions are Core Constructed, best of three.",
+  "VIP ($800) and Premium ($350) packages and side events go on sale later, also on LEAP.",
+  "Badge refunds until Wed, Feb 17, 2027, 11:59 PM ET.",
+]

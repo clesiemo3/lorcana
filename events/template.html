@@ -23,6 +23,7 @@ __STYLE__</style>
     </div>
     <div class="status"><span class="dot" id="livedot"></span><span id="statustext">Loading…</span></div>
   </header>
+  <section id="info" hidden></section>
   <div class="bar">
     <input class="search" id="q" type="search" placeholder="Find a player or team tag, e.g. [RoV]" aria-label="Find a player or team tag" autocomplete="off">
     <div class="pills" id="divs"></div>
@@ -89,6 +90,25 @@ $('#links').innerHTML = [
   ...(META.pending || []).length ? [`<span>Play Hub links coming: ${META.pending.map(esc).join(' · ')}</span><br>`] : [],
   ...(META.streams || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">📺&ensp;${esc(s.name || 'Stream')} ↗</a>`),
 ].join('');
+// Badges and format, until the event starts (events.toml [event.info]).
+const INFO = D.status === 'upcoming' && Date.now() < Date.parse(META.start) ? META.info : null;
+if (INFO) {
+  const drawInfo = () => {
+    const open = Date.now() >= Date.parse(INFO.on_sale);
+    const at = zone => new Date(INFO.on_sale).toLocaleString(undefined, { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    const rows = list => list.map(r => `<li><b>${esc(r.name)}${r.cost ? ` · $${r.cost}` : ''}</b><span>${esc(r.note)}</span></li>`).join('');
+    $('#info').innerHTML = `<div class="card pad"><h2>Badges</h2>
+      <p class="sale">${open ? 'On sale now on LEAP.' : `On sale <b>${esc(at(undefined))}</b> on LEAP.`}
+        <a href="${esc(INFO.buy)}" target="_blank" rel="noopener">${open ? 'Buy badges' : 'LEAP sale page'} ↗</a></p>
+      <ul>${rows(INFO.badges)}</ul></div>
+      <div class="card pad"><h2>Format</h2><ul>${rows(INFO.schedule)}</ul></div>
+      <p class="note">${INFO.notes.map(esc).join(' ')} From <a href="${esc(INFO.source)}" target="_blank" rel="noopener">the organizer's page</a>, checked ${esc(fmtDay(INFO.checked + 'T18:00:00Z', { dateStyle: 'medium' }))}.</p>`;
+    const wait = Date.parse(INFO.on_sale) - Date.now();
+    if (wait > 0 && wait < 864e5) setTimeout(drawInfo, wait + 500);
+  };
+  drawInfo();
+  $('#info').hidden = false;
+}
 const updated = new Date(D.updated).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 $('#livedot').classList.toggle('live', D.status === 'live');
 $('#statustext').textContent = D.status === 'complete' ? 'Final results' : D.status === 'live' ? `Live · updated ${updated}` : `Upcoming · updated ${updated}`;
