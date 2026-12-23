@@ -50,8 +50,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 ## Other generated tools
 - Events calendar: `events_calendar/events.json` (one event per line, hand-editable). Weekly
   update via `scripts/update-events.sh` (Claude Code web search; refuses unverified sources or
-  >6 vanished events), launchd Monday 9:30 (`scripts/install-schedule.sh`), log
-  `~/Library/Logs/static-lorcana-events.log`. `../rov-team-digest` reads this file.
+  >6 vanished events), Mondays 9:30 on the Pi (`lorcana-job@static-lorcana-events.timer`, see `/pi`), log
+  `~/logs/lorcana-jobs/static-lorcana-events.log` there. Don't also install the old Mac schedule. `../rov-team-digest` reads this file.
 - RoV roster: `rov_roster/team.toml`, `uv run python3 rov_roster/update.py`, commit
   `results.json`.
   Highlight thresholds live in `rov_roster/build.py`.

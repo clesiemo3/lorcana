@@ -74,6 +74,8 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     searches (or was already in the file), and no more than 6 upcoming events
     vanish at once. The script then checks the site builds, commits with a
     summary of the changes, and pushes. `NO_PUSH=1` commits without pushing.
+  - Since December 2026 the weekly run is a systemd timer on a Raspberry Pi. The macOS
+    schedule below still works, but use it on one machine only.
   - Install the Monday 9:30 schedule (after the Illumineers Digest's 9:00 run)
     with `scripts/install-schedule.sh`, remove it with
     `scripts/install-schedule.sh --uninstall`. The log is
