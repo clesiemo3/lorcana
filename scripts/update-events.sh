@@ -7,10 +7,30 @@ set -euo pipefail
 # launchd starts jobs with a bare PATH; add where uv and claude usually live.
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# Keep the Mac awake until this script exits. It can still sleep on battery with
+# the lid closed, so the git steps below also time out and retry.
+if command -v caffeinate >/dev/null; then caffeinate -is -w $$ & fi
+
+# Without keepalives, ssh waits for hours on a connection that died while the Mac
+# slept. These give up about a minute after it stops answering.
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3"
+
+retry() { # command... : up to 3 tries, for network steps that are safe to repeat
+  local try
+  for try in 1 2 3; do
+    "$@" && return 0
+    echo "Try $try of 3 failed: $*"
+    [ "$try" = 3 ] || sleep "${RETRY_WAIT:-20}"
+  done
+  return 1
+}
+
 cd "$(dirname "$0")/.."
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') events calendar update ==="
 
-git pull --rebase --autostash --quiet
+# Only the fetch is retried: a rebase conflict needs a person.
+retry git fetch --quiet origin
+git rebase --autostash --quiet '@{upstream}'
 
 SUMMARY="$(mktemp)"
 trap 'rm -f "$SUMMARY"' EXIT
@@ -32,6 +52,6 @@ fi
 if [ "${NO_PUSH:-}" = "1" ]; then
   echo "Committed locally; NO_PUSH=1 so not pushing."
 else
-  git push --quiet
+  retry git push --quiet
   echo "Pushed. GitHub Pages will deploy the updated calendar."
 fi
