@@ -8,7 +8,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - `tools/`: hand-written single-file HTML tools (inline CSS/JS, public CORS APIs only), each
   with a `<title>`, `<meta name="description">` and a `← All tools` link to `./`. They publish at the top
   level without `.html`: `/lorcana/yalca`, `/lorcana/events/<slug>`.
-- `draft_tools/`: committed, never deployed (e.g. Lore Watcher, waiting on LoreBot's OK).
+- `draft_tools/`: committed, never deployed (Lore Watcher, waiting on LoreBot's OK; `still-in`,
+  which the user is getting feedback on).
 - Generated tools: `for_sale/`, `events_calendar/`, `rov_roster/`, `events/` (Events hub),
   `worlds_hub/` (Worlds 2026, finished; `data.json` is final).
 - `promo/`: promo images. Use only real cards and no real player names in simulated content.
@@ -16,8 +17,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 ## Commands
 - Build: `uv run python3 scripts/build.py` (`--drafts` to include drafts). Output `_site/`.
 - Preview: `.claude/launch.json` → `scripts/preview.py`, which serves `/lorcana/` with `.html` optional, like Pages.
-- Test (Events hub only, offline, about a second): `uv run python3 -m unittest discover tests` and
-  `node --test tests/model.test.mjs`. The deploy runs both first and stops if one fails.
+- Test (Events hub and `still-in`, offline, a few seconds): `uv run python3 -m unittest discover tests` and
+  `node --test tests/model.test.mjs tests/still-in.test.mjs`. The deploy runs both first and stops if one fails.
   The other tools have no tests; the build's own data checks are their gate. Build clean before pushing.
 
 ## Skills
@@ -73,6 +74,10 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - Worlds Hub: results from the core main event (1294131), decklists from the Super Sealed
   (1298647) and Infinity (1294133) events; `players.toml` holds full names.
 
+- Can I still make it? (`draft_tools/still-in.html`, a draft; move it to `tools/` to publish, and the path in its test): the visitor's browser plays 400 whole DLC main events in a worker and
+  counts finishes by points. The `<script id="engine">` block has no page code; its test runs it against London
+  and Tampa. Draw, no-show and drop rates were measured from those two; re-measure when another DLC finishes, and
+  update the accuracy line on the page. Last-round intentional draws move the cutoffs most.
 - Walk to Milwaukee (`tools/walk.html`, Dec 23 2026 to Feb 18 2027): steps come live from the user's Google Sheet
   "Walk to Milwaukee steps", published to the web (entire document), so new steps and people need no deploy. One tab
   per person, named after them: Date, Steps, Gym, Note, Link, Daily goal (first row only; blank means `DAILY`).

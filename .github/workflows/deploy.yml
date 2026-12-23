@@ -44,10 +44,10 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
-      # Events hub tests (offline, about a second). They come before update.py, which writes to
+      # Events hub and "Can I still make it?" tests (offline, a few seconds). They come before update.py, which writes to
       # events/data/, so they always check the committed results. If they fail, the site stays as it is.
       - run: uv run python3 -m unittest discover tests
-      - run: node --test tests/model.test.mjs
+      - run: node --test tests/model.test.mjs tests/still-in.test.mjs
       - run: uv run python3 worlds_hub/update.py --if-live
       # Events hub: refreshes live events from Play Hub, keeps the rest as published.
       - run: uv run python3 events/update.py --ci

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can I Still Make It?</title>
+  <meta name="description" content="Enter your record at a Disney Lorcana Challenge main event and see your chances of Day 2, top 64, 32, 16 and 8.">
+<style>
+  :root {
+    --bg: #faf8f4; --surface: #ffffff; --text: #1f1d1a; --muted: #6b665e;
+    --border: #e6e1d8; --accent: #6a3fa0; --accent-soft: #f1ebf8; --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15131a; --surface: #1e1b24; --text: #ece8f1; --muted: #a29cab;
+      --border: #332e3b; --accent: #c3a3ec; --accent-soft: #2a2236; --on-accent: #1e1b24;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15131a; --surface: #1e1b24; --text: #ece8f1; --muted: #a29cab;
+    --border: #332e3b; --accent: #c3a3ec; --accent-soft: #2a2236; --on-accent: #1e1b24;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 64px; }
+  a { color: var(--accent); }
+  .back { font-size: 0.9rem; text-decoration: none; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 14px 0 4px; text-wrap: balance; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--muted); font-size: 0.9rem; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 16px 0; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--accent-soft); border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+  .seg button { border: 0; background: none; border-radius: 7px; padding: 8px 4px; font-weight: 600; line-height: 1.25; }
+  .seg small { display: block; font-weight: 400; color: var(--muted); }
+  .seg [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+  .seg [aria-pressed="true"] small { color: inherit; }
+
+  .record { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .step { text-align: center; }
+  .step > span { display: block; font-size: 0.9rem; color: var(--muted); }
+  .step b { display: block; font-size: 2.2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .step div { display: flex; gap: 6px; }
+  .step button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); font-size: 1.3rem; line-height: 1; }
+  .step button:disabled { opacity: 0.35; cursor: default; }
+  #soFar { text-align: center; margin: 12px 0 16px; }
+
+  .more { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+  .more label { display: block; font-weight: 600; font-size: 0.95rem; }
+  .more input[type="number"] { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin: 4px 0; }
+  .more input[type="range"] { width: 100%; height: 44px; margin: 4px 0; accent-color: var(--accent); }
+  .link { border: 0; background: none; padding: 4px 0; color: var(--accent); text-decoration: underline; font-size: 0.9rem; }
+
+  #need { font-size: 1.15rem; font-weight: 600; text-wrap: balance; }
+  .goal { display: grid; grid-template-columns: 4.6em 1fr 3.4em; align-items: center; gap: 10px; padding: 7px 0; }
+  .goal .bar { height: 14px; border-radius: 7px; background: var(--accent-soft); overflow: hidden; }
+  .goal .bar i { display: block; height: 100%; background: var(--accent); border-radius: 7px; transition: width 0.25s; }
+  .goal b { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .goal .bar i { transition: none; } }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 4px; text-align: right; border-top: 1px solid var(--border); }
+  thead th { border: 0; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+  th:first-child { text-align: left; padding-left: 0; }
+  tr > :last-child { padding-right: 0; }
+  tbody th { font-weight: 600; }
+  tbody th small { display: block; color: var(--muted); font-weight: 400; white-space: nowrap; }
+  td.hi { font-weight: 700; color: var(--accent); }
+  td.lo { color: var(--muted); }
+  .busy { opacity: 0.45; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details ul { padding-left: 1.2em; margin: 10px 0; }
+  details li { margin: 6px 0; }
+  @media (max-width: 420px) { table { font-size: 0.95rem; } th, td { padding-inline: 2px; } .more { grid-template-columns: 1fr; gap: 12px; } .card { padding: 14px 12px; } }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← All tools</a>
+  <h1>Can I still make it?</h1>
+  <p class="muted">Your chances at a Disney Lorcana Challenge main event, from your record so far.</p>
+
+  <section class="card" aria-label="Your event">
+    <div class="seg" id="kind">
+      <button type="button" data-kind="me1">Main Event 1<small>8 rounds, then 7</small></button>
+      <button type="button" data-kind="me2">Main Event 2<small>8 rounds, then 3</small></button>
+    </div>
+    <div class="record" id="record"></div>
+    <p class="muted" id="soFar"></p>
+    <div class="more">
+      <div>
+        <label for="players">Players in round 1</label>
+        <input id="players" type="number" inputmode="numeric" min="100" max="4096" step="1">
+        <div class="muted" id="presets"></div>
+      </div>
+      <div>
+        <label for="win">Chance you win a match: <span id="winShown"></span></label>
+        <input id="win" type="range" min="30" max="75" step="5">
+        <div class="muted">50% is an even match every round.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite" aria-labelledby="need">
+    <p id="need"></p>
+    <div id="goals"></div>
+    <p class="muted" id="note"></p>
+    <button type="button" class="link" id="copy">Copy a link to this</button>
+  </section>
+
+  <section class="card" id="finishCard">
+    <h2 id="finishTitle"></h2>
+    <p class="muted">How often each result from here made the cut in our simulated events.</p>
+    <table>
+      <thead><tr id="finishHead"></tr></thead>
+      <tbody id="finish"></tbody>
+    </table>
+  </section>
+
+  <details class="card">
+    <summary>How this works</summary>
+    <ul>
+      <li>Your browser plays 400 whole events with your number of players: Swiss pairings by points, the 18-point cut after round 8, then Day 2. It counts how players with your points finished.</li>
+      <li>Everyone else's matches are coin flips. The slider only changes your own.</li>
+      <li>Draws and drops happen as often as they did at DLC London and DLC Tampa. That includes last-round intentional draws, which move the cutoffs a lot, so some simulated events have more of them than others. We assume you draw as often as others on your points.</li>
+      <li>Ties are broken by opponents' match win percentage, as on Play Hub. Yours may be better or worse than usual, so treat anything between 10% and 90% as "it depends on tiebreakers".</li>
+      <li>Checked against the four main events at London and Tampa, the likeliest cutoff was exactly right for 13 of 16 finishes and within 2 points for the rest. Chances of 20–40% came true about 30% of the time. Those are the same events the draw and drop rates came from, so expect new events to vary a little more.</li>
+      <li>"Top 64, 32, 16 and 8" are places after the last Swiss round. This is a fan-made estimate. Check the organizer's rules for the event's real format.</li>
+    </ul>
+    <p class="muted">For live standings and pairings, see the <a href="events/">Events hub</a>.</p>
+  </details>
+</main>
+
+<script id="engine">
+// Plays whole DLC main events with coin-flip matches and counts how players finish.
+// No page code in here: tests/still-in.test.mjs runs this script in Node against real events.
+const GOALS = [8, 16, 32, 64], DAY1 = 8, CUT = 18, PMAX = 46;
+const FORMATS = {
+  me1: { rounds: 15, lock32: 0.86 },
+  me2: { rounds: 11, lock32: 0.35 },
+};
+// Measured at DLC London and DLC Tampa, both main events: draws nobody planned, and how often players
+// with 0, 1, 2… losses leave. After round 1 that is mostly people who never showed up.
+const DRAW = 0.013, NO_SHOW = 0.13;
+const LEAVE1 = [0, 0.002, 0.011, 0.133, 0.136, 0.065, 0.36, 0.33], LEAVE2 = [0, 0, 0, 0.004, 0.007, 0.12, 0.37, 0.25];
+function leaves(r, losses) {
+  return r === 0 || r === DAY1 ? 0 : r === 1 ? losses * NO_SHOW : (r < DAY1 ? LEAVE1 : LEAVE2)[Math.min(losses, 7)];
+}
+
+function rng(a) {  // mulberry32: seeded, so the same question always gets the same answer
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// How often two players who meet in the last round agree to draw: mostly when a draw locks something in.
+// `rivals` is how many players, them included, could still finish level or ahead after that draw: anyone
+// from one point below. At London and Tampa people drew with somewhat
+// more players than places, and how readily they do it moves the cutoffs, so each event played here gets
+// its own `mood`: how much more (`slack`), and how keen people are on a sure top 32 (`keen`).
+function agree(format, mood, rivals) {
+  const over = rivals / mood.slack;
+  return over <= 8 ? 0.9 : over <= 16 ? 0.15 : over <= 32 ? Math.min(0.97, format.lock32 * mood.keen) : DRAW;
+}
+
+function newTally(kind, players) {
+  // seen[r, p, f]: players on p points after round r who finished on f; made[..., g]: how many made goal g.
+  const size = (FORMATS[kind].rounds + 1) * PMAX * PMAX;
+  return { kind, players, runs: 0, day2: 0, lines: GOALS.map(() => ({})), last: new Float64Array(PMAX), lastDraws: new Float64Array(PMAX), seen: new Float64Array(size), made: new Float64Array(size * 4) };
+}
+
+function simulate(tally, runs, rand) {
+  const { kind, players: n } = tally, format = FORMATS[kind], R = format.rounds;
+  const pts = new Int16Array(n), losses = new Int16Array(n), played = new Int16Array(n), met = new Int16Array(n), bye = new Uint8Array(n);
+  const gw = new Int16Array(n), gp = new Int16Array(n), on = new Uint8Array(n), quit = new Uint8Array(n);
+  const opp = new Int16Array(n * R), at = new Uint8Array(n * (R + 1)), omw = new Float64Array(n);
+  const order = new Int32Array(n), key = new Float64Array(n), used = new Uint8Array(n);
+  const haveMet = (a, b) => { for (let k = a * R, e = k + met[a]; k < e; k++) if (opp[k] === b) return true; return false; };
+  for (let run = 0; run < runs; run++) {
+    for (const x of [pts, losses, played, met, bye, gw, gp, quit]) x.fill(0);
+    on.fill(1);
+    const mood = { slack: 1 + rand() / 2, keen: 0.75 + rand() / 2 };
+    for (let r = 0; r < R; r++) {
+      if (r === DAY1) { for (let i = 0; i < n; i++) { if (pts[i] < CUT) on[i] = 0; else if (on[i]) tally.day2++; } }
+      let m = 0;
+      for (let i = 0; i < n; i++) {
+        if (on[i] && rand() < leaves(r, losses[i])) { on[i] = 0; quit[i] = 1; }
+        if (on[i]) { order[m++] = i; key[i] = pts[i] + rand(); }
+        used[i] = 0;
+      }
+      const field = order.subarray(0, m).sort((a, b) => key[b] - key[a]);  // by points, shuffled within them
+      if (m % 2) {
+        let k = m - 1;
+        while (k > 0 && bye[field[k]]) k--;
+        const b = field[k];
+        used[b] = bye[b] = 1; pts[b] += 3; played[b]++;
+      }
+      const last = r === R - 1, rivals = new Int16Array(PMAX + 1);
+      if (last) for (let k = 0; k < m; k++) for (let q = Math.floor(key[field[k]]) + 1; q >= 0; q--) rivals[q]++;
+      for (let x = 0; x < m; x++) {
+        const a = field[x];
+        if (used[a]) continue;
+        used[a] = 1;
+        let b = -1;
+        for (let y = x + 1; y < m; y++) {
+          const c = field[y];
+          if (used[c]) continue;
+          if (b < 0) b = c;
+          if (!haveMet(a, c)) { b = c; break; }
+        }
+        if (b < 0) break;
+        used[b] = 1;
+        opp[a * R + met[a]++] = b; opp[b * R + met[b]++] = a;
+        played[a]++; played[b]++;
+        const low = Math.floor(key[b]);
+        const draw = last && low === Math.floor(key[a]) ? agree(format, mood, rivals[low]) : DRAW;
+        const drew = rand() < draw;
+        if (last) for (const i of [a, b]) { tally.last[pts[i]]++; if (drew) tally.lastDraws[pts[i]]++; }
+        if (drew) { pts[a]++; pts[b]++; gp[a] += 3; gp[b] += 3; continue; }
+        const [w, l] = rand() < 0.5 ? [a, b] : [b, a], g = rand() < 0.5 ? 2 : 3;
+        pts[w] += 3; losses[l]++; gw[w] += 2; gw[l] += g - 2; gp[w] += g; gp[l] += g;
+      }
+      for (let i = 0; i < n; i++) at[i * (R + 1) + r + 1] = pts[i];
+    }
+    // Final order: points, then opponents' match win % (never under 33%), then game win %.
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let k = i * R, e = k + met[i]; k < e; k++) { const o = opp[k]; s += Math.max(0.33, pts[o] / (3 * played[o])); }
+      omw[i] = met[i] ? s / met[i] : 0;
+      order[i] = i;
+      key[i] = pts[i] * 1e4 + omw[i] * 1e3 + (gp[i] ? gw[i] / gp[i] : 0) * 1e-4;
+    }
+    order.sort((a, b) => key[b] - key[a]);
+    GOALS.forEach((g, j) => { if (g <= n) { const p = pts[order[g - 1]]; tally.lines[j][p] = (tally.lines[j][p] || 0) + 1; } });
+    for (let k = 0; k < n; k++) {
+      const i = order[k], f = pts[i];
+      if (quit[i]) continue;  // the question is about someone who keeps playing
+      for (let r = 0; r <= (f >= CUT ? R : DAY1); r++) {
+        const c = (r * PMAX + (r ? at[i * (R + 1) + r] : 0)) * PMAX + f;
+        tally.seen[c]++;
+        for (let j = 0; j < 4; j++) if (k < GOALS[j]) tally.made[c * 4 + j]++;
+      }
+    }
+    tally.runs++;
+  }
+  return tally;
+}
+
+// Chance of each goal for someone who finishes on f points. Having p points after round r says a little
+// about their tiebreakers (losing early means weaker opponents), so use that where there's enough to go on.
+function finishing(tally, r, p, f) {
+  let g = f;
+  while (g > 0 && !tally.seen[g]) g--;  // a total nobody reached: at least as good as the next one down
+  const base = tally.seen[g], c = (r * PMAX + p) * PMAX + f, n = tally.seen[c];
+  return GOALS.map((_, j) => {
+    const all = base ? tally.made[g * 4 + j] / base : 0;
+    return (tally.made[c * 4 + j] + 40 * all) / (n + 40);
+  });
+}
+
+// From W-L-D: how likely each final total is, winning each match that isn't drawn with chance `win`.
+// In the last round you draw as often as everyone else on your points.
+function finals(tally, w, l, d, win = 0.5) {
+  const R = FORMATS[tally.kind].rounds;
+  let dist = new Map([[w * 3 + d, 1]]);
+  for (let r = w + l + d; r < R; r++) {
+    const next = new Map(), add = (p, x) => next.set(p, (next.get(p) || 0) + x);
+    for (const [p, x] of dist) {
+      if (r >= DAY1 && p < CUT) { add(p, x); continue; }  // missed Day 2: this total is final
+      const draw = r === R - 1 && tally.last[p] ? tally.lastDraws[p] / tally.last[p] : DRAW;
+      add(p + 3, x * win * (1 - draw)); add(p + 1, x * draw); add(p, x * (1 - win) * (1 - draw));
+    }
+    dist = next;
+  }
+  return dist;
+}
+
+function chances(tally, w, l, d, win = 0.5) {
+  const r = w + l + d, p = w * 3 + d, out = { day2: 0, goals: [0, 0, 0, 0] };
+  for (const [f, x] of finals(tally, w, l, d, win)) {
+    if (f >= CUT) out.day2 += x;
+    finishing(tally, r, p, f).forEach((y, j) => { out.goals[j] += x * y; });
+  }
+  return out;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const PRESETS = { me1: [['Tampa', 1511], ['London', 1633]], me2: [['Tampa', 426], ['London', 345]] };
+const RUNS = 400, WLD = [['w', 'Wins'], ['l', 'Losses'], ['d', 'Draws']];
+const state = { kind: 'me1', players: 1511, w: 0, l: 0, d: 0, win: 50 };
+let tally = null, worker = null, timer = 0;
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : word === 'match' ? 'es' : 's'}`;
+const record = (w, l, d) => `${w}-${l}${d ? `-${d}` : ''}`;
+// 0% and 100% are for what is settled. Simulated chances never get that far.
+const pct = (x, settled) => settled && x < 1e-9 ? '0%' : settled && x > 1 - 1e-9 ? '100%' : x < 0.01 ? '<1%' : x > 0.99 ? '>99%' : `${Math.round(x * 100)}%`;
+const total = () => FORMATS[state.kind].rounds;
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+// The most points this record could have had after round 8.
+function bestAtCut({ w, l, d }) {
+  const wins = Math.min(w, DAY1);
+  return wins * 3 + Math.min(d, DAY1 - wins);
+}
+const missed = s => s.w + s.l + s.d >= DAY1 && bestAtCut(s) < CUT;
+
+function readHash() {
+  const m = location.hash.match(/^#(me[12])-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)$/);
+  if (!m) return;
+  const [players, w, l, d, win] = m.slice(2).map(Number);
+  if (w + l + d > FORMATS[m[1]].rounds || players < 100 || players > 4096) return;
+  Object.assign(state, { kind: m[1], players, w, l, d, win: Math.min(75, Math.max(30, Math.round(win / 5) * 5)) });
+}
+const hash = () => `#${state.kind}-${state.players}-${state.w}-${state.l}-${state.d}-${state.win}`;
+
+// Simulate in the background: a quick answer first, then a steadier one.
+function run() {
+  worker?.terminate();
+  tally = null;
+  const src = `${$('engine').textContent}
+onmessage = ({ data: [kind, players, runs] }) => {
+  const t = newTally(kind, players), rand = rng(players);
+  simulate(t, runs / 4, rand); postMessage(t);
+  simulate(t, runs * 3 / 4, rand); postMessage(t);
+};`;
+  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+  worker = new Worker(url);
+  URL.revokeObjectURL(url);
+  worker.onmessage = e => { tally = e.data; show(); };
+  worker.postMessage([state.kind, state.players, RUNS]);
+}
+
+function needText() {
+  const { w, l, d } = state, r = w + l + d, p = w * 3 + d;
+  if (missed(state)) return r > DAY1 ? 'That record wouldn’t have made Day 2.' : `Day 2 takes ${CUT} points, and you finished Day 1 on ${p}.`;
+  if (r >= total()) return `You finished on ${plural(p, 'point')}.`;
+  if (r >= DAY1) return `You’re in Day 2 on ${p} points, with ${plural(total() - r, 'round')} to go.`;
+  const left = DAY1 - r, need = CUT - p, wins = Math.ceil(need / 3), draws = need % 3;
+  if (need <= 0) return 'You’ve made Day 2!';
+  if (need > left * 3) return 'Day 2 is out of reach now.';
+  if (left === 1) return need === 3 ? 'Win the next round and you’re in Day 2.' : `A ${need === 1 ? 'win or a draw' : 'win'} in the next round gets you into Day 2.`;
+  const mix = draws && wins - 1 + draws <= left ? `, or ${wins > 1 ? `${plural(wins - 1, 'win')} and ` : ''}${plural(draws, 'draw')}` : '';
+  return `You need ${plural(wins, 'win')}${mix} in the next ${plural(left, 'round')} to reach Day 2.`;
+}
+
+function show() {
+  const { kind, w, l, d } = state, r = w + l + d, p = w * 3 + d, R = total();
+  history.replaceState(null, '', hash());
+  for (const b of $('kind').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
+  for (const [k] of WLD) {
+    $(`n-${k}`).textContent = state[k];
+    $(`less-${k}`).disabled = !state[k];
+    $(`more-${k}`).disabled = r >= R;
+  }
+  $('soFar').textContent = r ? `${record(w, l, d)} after ${plural(r, 'round')}: ${plural(p, 'point')}` : 'Before round 1. Add your results above.';
+  $('winShown').textContent = `${state.win}%`;
+  $('win').value = state.win;
+  if (document.activeElement !== $('players')) $('players').value = state.players;
+  $('presets').replaceChildren(...PRESETS[kind].flatMap(([name, n], i) => {
+    const b = el('button', { type: 'button', className: 'link', textContent: `${name}: ${n.toLocaleString('en-US')}` });
+    b.onclick = () => { $('players').value = state.players = n; show(); run(); };
+    return i ? [' · ', b] : [b];
+  }));
+  $('need').textContent = needText();
+
+  const out = missed(state);
+  $('goals').classList.toggle('busy', !tally);
+  $('finish').classList.toggle('busy', !tally);
+  $('finishCard').hidden = out || r >= R;
+  if (!tally) { $('note').textContent = 'Working it out…'; return; }
+
+  // A goal wider than Day 2 itself would only confuse: at a small Main Event 2 all of Day 2 is top 64.
+  const field = tally.day2 / tally.runs;
+  const goals = GOALS.map((g, j) => ({ g, j })).filter(x => x.g <= field).reverse();
+  const c = out ? { day2: 0, goals: [0, 0, 0, 0] } : chances(tally, w, l, d, state.win / 100);
+  const rows = [...(r < DAY1 || out ? [['Day 2', c.day2, true]] : []), ...goals.map(x => [`Top ${x.g}`, c.goals[x.j], c.day2 < 1e-9])];
+  $('goals').replaceChildren(...rows.map(([name, x, settled]) => {
+    const bar = el('i');
+    bar.style.width = `${x > 0 ? Math.max(1.5, x * 100) : 0}%`;
+    return el('div', { className: 'goal' }, el('span', { textContent: name }), el('div', { className: 'bar' }, bar), el('b', { textContent: pct(x, settled) }));
+  }));
+  $('note').textContent = `About ${Math.round(field)} players would make Day 2 from ${state.players.toLocaleString('en-US')}.`;
+
+  // Every way the rest could go, with at most one more draw, while it still leads somewhere.
+  if ($('finishCard').hidden) return;
+  const left = R - r, list = [];
+  for (let dd = 0; dd <= 1; dd++) for (let ww = left - dd; ww >= 0; ww--) {
+    const ll = left - dd - ww, f = p + ww * 3 + dd, end = { w: w + ww, l: l + ll, d: d + dd };
+    // It has to be possible to get to Day 2 on the way there.
+    const early = Math.max(0, DAY1 - r), byCut = Math.min(ww, early);
+    if (r < DAY1 && p + byCut * 3 + Math.min(dd, early - byCut) < CUT) continue;
+    const g = finishing(tally, r, p, f);
+    if (goals.some(x => g[x.j] >= 0.01)) list.push({ ww, ll, dd, f, end, g });
+  }
+  list.sort((a, b) => b.f - a.f);
+  $('finishCard').hidden = !list.length;
+  $('finishTitle').textContent = r ? `If you go… in the last ${left === 1 ? 'round' : `${left} rounds`}` : 'If you finish…';
+  $('finishHead').replaceChildren(...[r ? 'From here' : 'Record', ...goals.map(x => `Top ${x.g}`)].map(t => el('th', { scope: 'col', textContent: t })));
+  $('finish').replaceChildren(...list.map(x => el('tr', {},
+    el('th', { scope: 'row' }, record(x.ww, x.ll, x.dd), el('small', { textContent: r ? `${record(x.end.w, x.end.l, x.end.d)}, ${x.f} pts` : `${x.f} pts` })),
+    ...goals.map(y => { const v = x.g[y.j]; return el('td', { textContent: pct(v), className: v >= 0.9 ? 'hi' : v < 0.1 ? 'lo' : '' }); }))));
+}
+
+$('record').append(...WLD.map(([k, name]) => {
+  const less = el('button', { type: 'button', id: `less-${k}`, textContent: '−', ariaLabel: `One fewer: ${name}` });
+  const more = el('button', { type: 'button', id: `more-${k}`, textContent: '+', ariaLabel: `One more: ${name}` });
+  less.onclick = () => { state[k]--; show(); };
+  more.onclick = () => { state[k]++; show(); };
+  return el('div', { className: 'step' }, el('span', { textContent: name }), el('b', { id: `n-${k}` }), el('div', {}, less, more));
+}));
+$('kind').onclick = e => {
+  const kind = e.target.closest('button')?.dataset.kind;
+  if (!kind || kind === state.kind) return;
+  Object.assign(state, { kind, players: PRESETS[kind][0][1] });
+  if (state.w + state.l + state.d > total()) Object.assign(state, { w: 0, l: 0, d: 0 });
+  show(); run();
+};
+$('players').oninput = () => {
+  const n = Math.round(Number($('players').value));
+  clearTimeout(timer);
+  if (!(n >= 100 && n <= 4096) || n === state.players) return;
+  timer = setTimeout(() => { state.players = n; run(); show(); }, 400);
+};
+$('players').onblur = () => { const n = Math.round(Number($('players').value)); if (!(n >= 100 && n <= 4096)) $('players').value = state.players; };
+$('win').oninput = () => { state.win = Number($('win').value); show(); };
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'Link copied'; }
+  catch { $('copy').textContent = 'Copy the address bar instead'; }
+  setTimeout(() => { $('copy').textContent = 'Copy a link to this'; }, 2000);
+};
+window.onhashchange = () => { readHash(); show(); run(); };
+
+readHash(); show(); run();
+</script>
+</body>
+</html>
