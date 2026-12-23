@@ -130,10 +130,12 @@ def eliminated(client: Client, old: dict | None, phases: list, rounds: list, mat
             kept.setdefault(row[0], {})[uid] = row
     res = {}
     for end in sorted(ends):
-        rows = kept.get(end) or {
-            str(standing_uid(s)): [end, s.get("rank"), s.get("match_points"), s.get("opponent_match_win_percentage"),
+        rows = kept.get(end, {})
+        # The final's loser is out before its winner is: the event has to end first.
+        if any(str(uid) not in rows for uid in ends[end]):
+            rows = {str(standing_uid(s)): [end, s.get("rank"), s.get("match_points"), s.get("opponent_match_win_percentage"),
                                    s.get("game_win_percentage"), s.get("opponent_game_win_percentage")]
-            for s in client.round_standings(rounds[end]["id"])}
+                    for s in client.round_standings(rounds[end]["id"])} | rows
         res.update({str(uid): rows[str(uid)] for uid in ends[end] if str(uid) in rows})
     return res
 
@@ -144,6 +146,8 @@ def fetch_division(client: Client, div: dict, old: dict | None, log, side: bool 
     try:
         ev = client.event(div["id"])
     except ApiError as e:
+        if old and e.status != 404:
+            raise  # a hiccup, not a removed event: the caller keeps the old data
         log(f"  {div['name']} ({div['id']}): not available on Play Hub ({e}); skipped")
         return None
     log(f"  {div['name']}: {ev.get('name')} ({ev.get('display_status')})")
@@ -204,8 +208,8 @@ def fetch_division(client: Client, div: dict, old: dict | None, log, side: bool 
     seeds = (old or {}).get("seeds") or {}
     first_elim = next((i for i, p in enumerate(phases) if p["elim"]), None)
     if not side and not seeds and first_elim is not None and any(r["phase"] == first_elim for r in rounds):
-        swiss = [r for r in rounds if r["phase"] < first_elim and r["standings"]]
-        if swiss:
+        swiss = [r for r in rounds if r["phase"] < first_elim]
+        if swiss and swiss[-1]["standings"]:  # kept for good, so not from an earlier round
             cut = phases[first_elim]["cut"] or 8
             for s in client.round_standings(swiss[-1]["id"]):
                 uid = standing_uid(s)
@@ -251,7 +255,18 @@ def fetch_division(client: Client, div: dict, old: dict | None, log, side: bool 
 def fetch_event(client: Client, ev: dict, old: dict | None, log) -> dict:
     log(f"{ev['name']} ({ev['slug']})")
     olds = {d["id"]: d for d in (old or {}).get("divisions", [])}
-    divs = [d for d in (fetch_division(client, div, olds.get(div["id"]), log) for div in ev["divisions"]) if d]
+    divs = []
+    for div in ev["divisions"]:
+        was = olds.get(div["id"])
+        try:
+            got = fetch_division(client, div, was, log)
+        except ApiError as e:
+            if not was:
+                raise
+            log(f"  {div['name']} ({div['id']}): {e}; keeping the old data")
+            got = was
+        if got:
+            divs.append(got)
     done = bool(divs) and all(d["status"] == "complete" for d in divs)
     started = any(d["matches"] for d in divs)
     return {

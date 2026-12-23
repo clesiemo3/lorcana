@@ -94,6 +94,7 @@ def build(out_dir: Path) -> Path:
                     .replace("__DESCRIPTION__", esc(desc))
                     .replace("__STYLE__", text("style.css"))
                     .replace("__SCROLL__", text("scroll.js"))
+                    .replace("__MODEL__", text("model.js").rstrip())
                     .replace("__EVENT_META__", json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")))
             (out / f"{href}.html").write_text(page, encoding="utf-8")
             if tickets:

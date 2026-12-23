@@ -16,7 +16,9 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 ## Commands
 - Build: `uv run python3 scripts/build.py` (`--drafts` to include drafts). Output `_site/`.
 - Preview: `.claude/launch.json` → `scripts/preview.py`, which serves `/lorcana/` with `.html` optional, like Pages.
-- No tests; the build's own data checks are the gate. Build clean before pushing.
+- Test (Events hub only, offline, about a second): `uv run python3 -m unittest discover tests` and
+  `node --test tests/model.test.mjs`. The deploy runs both first and stops if one fails.
+  The other tools have no tests; the build's own data checks are their gate. Build clean before pushing.
 
 ## Skills
 - `/add-event` (`.claude/skills/add-event/`): add a DLC/CCQ/store event to the Events hub,
@@ -41,6 +43,9 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   eliminated (Day 1 cut, end of Day 2, or top cut round), not the final standings. Play Hub
   freezes eliminated players' ranks but keeps moving their OMW%, so `update.py` saves both (`out`).
 - `events/style.css` and `events/scroll.js` are inlined into the event and planner pages.
+- `events/model.js` works out records, ranks, Best of Ink, Day 2 and the bracket, and is inlined into each event
+  page. Keep browser code out of it: `tests/model.test.mjs` runs it in Node and checks it against the match results.
+  Finished events in `events/data/` are the test fixtures.
 - Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
 - `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
   "New results are in" for nothing. Keep that.
