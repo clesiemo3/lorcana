@@ -41,6 +41,8 @@ sys.path.insert(0, str(ROOT))
 GENERATORS = ["events", "events_calendar", "for_sale", "rov_roster", "worlds_hub"]
 LIVE = "https://clesiemo3.com/lorcana/"
 MANIFEST = "site-manifest.json"
+# Cloudflare adds its visitor counter to HTML on the way out, unless the request accepts anything (*/*).
+BEACON = re.compile(rb'<script [^>]*src="https://static\.cloudflareinsights\.com/[^>]*></script>\n?')
 TOOLS = ROOT / "tools"
 DRAFTS = ROOT / "draft_tools"
 OUT = ROOT / "_site"
@@ -58,13 +60,13 @@ def title(page: str) -> str:
 
 
 def download(name: str) -> bytes:
-    """A file from the live site, past its cache."""
+    """A file from the live site as we published it, past its cache."""
     req = urllib.request.Request(f"{LIVE}{urllib.parse.quote(name)}?t={time.time_ns()}",
-                                 headers={"User-Agent": "Mozilla/5.0 (compatible; static-lorcana build)"})
+                                 headers={"User-Agent": "Mozilla/5.0 (compatible; static-lorcana build)", "Accept": "*/*"})
     for wait in (2, 5, None):
         try:
             with urllib.request.urlopen(req, timeout=60) as res:
-                return res.read()
+                return BEACON.sub(b"", res.read())
         except OSError:
             if wait is None:
                 raise
