@@ -71,6 +71,7 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - RoV roster: `rov_roster/team.toml`, `uv run python3 rov_roster/update.py`, commit
   `results.json`.
   Highlight thresholds live in `rov_roster/build.py`.
+  RoV style: `rov_roster/rov.css` is an unedited copy of `../rov-style/rov.css`; page-only rules go in `template.html`.
   Event names that don't say which event it was ("Friday Main Event 1") get a clearer one in `team.toml` `[names]`.
   Season dates (All/S2/S3 toggle, `?season=S3`) are `[[season]]` there too.
 - For Sale: edit `for_sale/inventory.toml` (`qty = 0` when sold); prices from tcgcsv.com,

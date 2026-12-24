@@ -20,6 +20,7 @@ DATA = HERE / "results.json"
 TEAM = HERE / "team.toml"
 PROFILE_FIELDS = ("title", "started", "inks", "favorite_cards", "bio", "outside")
 TEMPLATE = HERE / "template.html"
+STYLE = HERE / "rov.css"  # unedited copy of rov-style/rov.css; page-only rules go in template.html
 PHOTOS = HERE / "photos"
 OUT_NAME = "rov-roster.html"
 PHOTO_DIR = "rov-roster-photos"
@@ -142,7 +143,8 @@ def build(out_dir: Path) -> Path:
             p["card_images"] = [publish(c) for c in cards]
 
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    page = TEMPLATE.read_text(encoding="utf-8").replace("__ROSTER_JSON__", payload)
+    page = TEMPLATE.read_text(encoding="utf-8").replace("__ROV_CSS__", STYLE.read_text(encoding="utf-8"))
+    page = page.replace("__ROSTER_JSON__", payload)
     out = out_dir / OUT_NAME
     out.write_text(page, encoding="utf-8")
     return out

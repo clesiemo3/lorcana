@@ -94,7 +94,8 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
 
 - **Rules of Villainy Roster** (`rov_roster/`, generated): the competitive
   team's results, with team totals, a highlight reel and a tab per player.
-  Styled after [Loredle](https://loredle.villainy.ink).
+  Uses the RoV style: `rov_roster/rov.css` is pasted in unedited at build, and the
+  page's own rules follow it in `template.html`.
   - The team is listed in `rov_roster/team.toml` (Play Hub user id and
     eLorcana id per player), along with where and how widely to search.
   - Play Hub can't be searched by player, so `uv run python3

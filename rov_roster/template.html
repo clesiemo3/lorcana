@@ -7,302 +7,154 @@
 <meta name="description" content="The Rules of Villainy competitive team: set championship, CCQ, DLC, LCQ and continental results, team totals and each player's record.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-/* Styling follows the Rules of Villainy Loredle site (loredle.villainy.ink). */
-:root {
-  --rov-purple: #6955a4;
-  --rov-purple-bright: #8b68f0;
-  --rov-pink: #eb48a7;
-  --rov-teal: #4ad2b8;
-  --rov-gold: #ffd166;
-  --bg-main: #120d22;
-  --bg-surface: #1e1638;
-  --bg-card: #291f4a;
-  --bg-elevated: #35285e;
-  --text-primary: #fdfbff;
-  --text-secondary: #c5b9e6;
-  --primary-color: #9d7bff;
-  --secondary-color: #2ce5c6;
-  --accent-color: #ff47ab;
-  --silver: #d9dcef;
-  --border: 3px solid #000;
-  --border-thin: 2px solid #000;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --shadow-sm: 3px 3px 0 #000;
-  --shadow-md: 6px 6px 0 #000;
-  --font-display: 'Oswald', 'Space Grotesk', sans-serif;
-  --font-sans: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body {
-  background-color: var(--bg-main);
-  background-image:
-    radial-gradient(rgba(235, 72, 167, 0.14) 1.5px, transparent 1.5px),
-    radial-gradient(rgba(74, 210, 184, 0.1) 1.5px, var(--bg-main) 1.5px);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  min-height: 100vh;
-  padding-top: 68px;
-  overflow-x: hidden;
-}
-a { color: var(--secondary-color); }
-h1, h2, h3 { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 1.2px; }
+__ROV_CSS__
+/* Only what this page adds. rov.css (next to this file) is pasted in above, unedited. */
+.top { position: sticky; top: 0; } .top > div { flex-wrap: nowrap; } .top .btn { flex: none; }
+.hero { margin-bottom: 20px; } .hero p { margin: 8px 0 0; }
+.nowrap { white-space: nowrap; }
 
-/* --- navbar --- */
-.navbar {
-  position: fixed; top: 0; left: 0; right: 0; height: 60px; z-index: 50;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 20px;
-  background: var(--bg-surface);
-  border-bottom: var(--border);
-  box-shadow: 0 4px 0 #000;
-}
-.nav-brand {
-  font-family: var(--font-display); font-weight: 700; font-size: 1.45rem;
-  text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-primary);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.nav-brand span { color: var(--accent-color); }
-.btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
-  font-size: 0.85rem; padding: 7px 13px; text-decoration: none; white-space: nowrap;
-  background: var(--bg-card); color: var(--text-primary);
-  border: var(--border-thin); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-  cursor: pointer; transition: transform .1s ease, box-shadow .1s ease;
-}
-.btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
-.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
-
-main { max-width: 1060px; margin: 0 auto; padding: 22px 16px 80px; }
-
-/* --- hero --- */
-.hero { text-align: center; margin: 8px 0 22px; }
-.hero h1 {
-  font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 0 0 10px; letter-spacing: 2px;
-  color: var(--primary-color); text-shadow: 3px 3px 0 #000; line-height: 1.05;
-}
-.badge {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
-  padding: 5px 12px; background: var(--bg-card); color: var(--secondary-color);
-  border: var(--border-thin); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-}
-
-/* --- tabs --- */
-.tabs {
-  display: flex; gap: 10px; overflow-x: auto; padding: 4px 6px 12px 2px; margin: 0 -2px 6px;
-  scrollbar-width: thin;
-}
+/* Player tabs and filters */
+.tabs { display: flex; gap: 10px; overflow-x: auto; padding: 2px 4px 12px 0; margin-bottom: 8px; scrollbar-width: thin; }
 .tab {
-  flex: none; display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; text-transform: uppercase; letter-spacing: .8px;
-  padding: 6px 12px 6px 6px; color: var(--text-primary); background: var(--bg-card);
-  border: var(--border-thin); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
-  cursor: pointer; transition: transform .1s ease, box-shadow .1s ease, background-color .15s;
+  flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 14px 5px 6px;
+  font: 800 13px/1.4 var(--sans); text-transform: uppercase; letter-spacing: .03em; color: var(--text);
+  background: var(--raised); border: var(--line-sm); box-shadow: var(--shadow-sm); cursor: pointer;
 }
-.tab.team-tab { padding-left: 12px; }
-.tab:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
-.tab[aria-selected="true"] { background: var(--secondary-color); color: #000; }
-.tab .avatar { width: 28px; height: 28px; font-size: .75rem; border-width: 2px; box-shadow: none; }
-
-/* --- filters --- */
-.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 20px; }
-.filters .label { font-family: var(--font-mono); font-size: .75rem; color: var(--text-secondary); text-transform: uppercase; margin-right: 2px; }
+.tab.team-tab { padding-left: 14px; }
+.tab:hover { background: var(--purple); color: var(--teal); }
+.tab[aria-selected="true"] { background: var(--teal); color: var(--on-accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 24px; }
+.filters .label { font: 700 12px/1.4 var(--mono); text-transform: uppercase; color: var(--dim); }
+.seasons { display: inline-flex; gap: 10px; align-items: center; margin-right: 14px; }
 .chip {
-  font-family: var(--font-mono); font-size: .75rem; font-weight: 700; text-transform: uppercase;
-  padding: 4px 10px; border: var(--border-thin); border-radius: 999px; cursor: pointer;
-  background: var(--bg-surface); color: var(--text-secondary);
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; font: 700 12px/1.4 var(--mono); text-transform: uppercase;
+  color: var(--dim); background: var(--card-dark); border: var(--line-sm); cursor: pointer;
 }
-.chip[aria-pressed="true"] { background: var(--bg-elevated); color: var(--text-primary); box-shadow: 2px 2px 0 #000; }
-.seasons { display: inline-flex; gap: 8px; align-items: center; margin-right: 14px; }
-.seasons .chip[aria-pressed="true"] { background: var(--secondary-color); color: #000; }
-.chip[data-cat][aria-pressed="true"]::before { content: "● "; color: var(--cat); }
+.chip::before { content: ""; width: 9px; height: 9px; border: 1.5px solid var(--dim); }
+.chip:hover { color: var(--text); }
+.chip[aria-pressed="true"] { color: var(--text); background: var(--raised); box-shadow: var(--shadow-sm); }
+.chip[aria-pressed="true"]::before { background: var(--cat); border-color: var(--edge, var(--cat)); }
 
-/* --- cards and tiles --- */
-.card {
-  position: relative; background: var(--bg-card); border: var(--border); border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md); padding: 22px 20px 18px; margin: 30px 0 0;
-}
-.card > .tag {
-  position: absolute; top: -13px; left: 16px;
-  font-family: var(--font-mono); font-size: .7rem; font-weight: 700; text-transform: uppercase;
-  padding: 2px 10px; background: var(--accent-color); color: #000;
-  border: var(--border-thin); border-radius: 4px; box-shadow: 2px 2px 0 #000;
-}
-.card > .tag.teal { background: var(--secondary-color); }
-.card > .tag.gold { background: var(--rov-gold); }
-.card > .tag.purple { background: var(--primary-color); }
-.muted { color: var(--text-secondary); }
-.small { font-size: .85rem; }
-
+/* Stats and sections */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-.tile {
-  background: var(--bg-surface); border: var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-  padding: 12px 14px 10px; min-width: 0;
-}
-.tile .k { font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; color: var(--text-secondary); }
-.tile .v {
-  font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; line-height: 1.15; margin-top: 2px;
-  text-shadow: 2px 2px 0 #000; overflow-wrap: anywhere;
-}
-.tile .s { font-size: .8rem; color: var(--text-secondary); margin-top: 2px; }
-.tile .v.long { font-size: 1.45rem; padding-top: 6px; }
-.tile.pink .v { color: var(--accent-color); }
-.tile.teal .v { color: var(--secondary-color); }
-.tile.gold .v { color: var(--rov-gold); }
-.tile.purple .v { color: var(--primary-color); }
+.tiles .card { padding: 12px 14px; min-width: 0; }
+.tiles .card > b { overflow-wrap: anywhere; } .tiles .card > b.long { font-size: 24px; padding-top: 6px; }
+.tiles .card > b.xlong { font-size: 18px; letter-spacing: -.04em; padding: 9px 0 6px; }
+.tiles p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.tiles p b, .tiles p span { display: inline; font: inherit; font-weight: 700; letter-spacing: 0; text-transform: none; color: inherit; }
+.tiles .teal > b { color: var(--teal); } .tiles .amber > b { color: var(--amber); } .tiles .pink > b { color: var(--pink-light); }
+.section { margin-top: 28px; }
+.more { margin-top: 18px; text-align: center; }
+.empty { padding: 18px; text-align: center; color: var(--muted); }
 
-/* --- avatars --- */
+/* Square, like everything else in the style */
 .avatar {
-  flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
-  display: inline-grid; place-items: center; border: var(--border-thin); box-shadow: 2px 2px 0 #000;
-  font-family: var(--font-display); font-weight: 700; color: #000; background: var(--av, var(--primary-color));
+  flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border: var(--line-sm);
+  font: 800 16px/1 var(--display); color: var(--on-accent); background: var(--av, var(--teal));
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; display: block; }
+.tab .avatar, .pcell .avatar { width: 32px; height: 32px; font-size: 12px; }
 
-/* --- highlight reel --- */
-.reel { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
-.hl {
-  display: flex; gap: 12px; align-items: flex-start; min-width: 0;
-  background: var(--bg-surface); border: var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm);
-  padding: 12px; color: inherit; text-decoration: none;
-}
-a.hl:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #000; }
-.hl .body { min-width: 0; flex: 1; }
-.hl .who { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+/* Finishes and event types: smaller tags, so they fit in rows and tables */
+.place, .cat { padding: 1px 7px; font-size: 11px; box-shadow: none; vertical-align: middle; }
+.place { flex: none; }
+.tag.white { background: var(--text); }
+
+/* Highlight reel */
+.reel { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+.hl { justify-content: flex-start; align-items: flex-start; font-weight: 500; }
+.hl .body { flex: 1; }
 .hl .head { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
 .hl .head > :first-child { min-width: 0; }
-.hl .place { flex: none; }
-.hl .ev { font-size: .88rem; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
-.hl .who + .place { margin-bottom: 4px; }
-.hl .meta { font-size: .78rem; color: var(--text-secondary); margin-top: 6px; }
-.hl .res { font-size: .85rem; font-weight: 600; margin-top: 4px; }
-.place {
-  display: inline-block; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
-  font-size: .8rem; padding: 2px 8px; border: var(--border-thin); border-radius: 4px; box-shadow: 2px 2px 0 #000;
-  color: #000; white-space: nowrap; vertical-align: middle;
-}
-.place.win { background: var(--rov-gold); }
-.place.final { background: var(--silver); }
-.place.top { background: var(--accent-color); }
-.place.good { background: var(--secondary-color); }
+.hl .who { font-weight: 800; text-transform: uppercase; }
+.hl .ev { font-size: 14px; line-height: 1.35; overflow-wrap: break-word; text-wrap: pretty; }
+.hl .meta { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.hl .res { font-size: 14px; font-weight: 700; margin-top: 4px; }
 
-/* --- tables --- */
-.table-wrap { overflow-x: auto; border: var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); }
-table { width: 100%; border-collapse: collapse; background: var(--bg-card); font-size: .9rem; }
-th, td { padding: 9px 10px; border-bottom: var(--border-thin); text-align: left; vertical-align: middle; }
-tr:last-child td { border-bottom: none; }
-th {
-  background: var(--rov-purple); color: #fff; font-family: var(--font-display); font-weight: 600;
-  text-transform: uppercase; letter-spacing: .8px; font-size: .82rem; white-space: nowrap;
-}
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-tbody tr:nth-child(even) { background: rgba(0, 0, 0, .15); }
-tbody tr:hover { background: rgba(74, 210, 184, .14); }
+/* Tables */
+.table-wrap td { vertical-align: middle; }
+.table-wrap tr:last-child td { border-bottom: 0; }
 tr.click { cursor: pointer; }
+.table-wrap tr.click:hover td { background: var(--purple); }
 tr.hl-row td:first-child { box-shadow: inset 5px 0 0 var(--hl); }
-.nowrap { white-space: nowrap; }
 .pcell { display: flex; align-items: center; gap: 10px; min-width: 150px; }
-.pcell .avatar { width: 32px; height: 32px; font-size: .8rem; }
-.cat {
-  display: inline-block; font-family: var(--font-mono); font-size: .68rem; font-weight: 700; text-transform: uppercase;
-  padding: 1px 7px; border-radius: 999px; border: 2px solid #000; background: var(--cat); color: #000; white-space: nowrap;
-}
-.mini { display: flex; flex-wrap: wrap; gap: 6px; }
-.mini span {
-  font-size: .78rem; padding: 2px 7px; border-radius: 4px; background: var(--bg-surface); border: 2px solid #000; white-space: nowrap;
-}
-.mini span.lit { border-color: var(--hl); box-shadow: 2px 2px 0 var(--hl); }
-.evname a { color: var(--text-primary); text-decoration: none; }
-.evname a:hover { color: var(--secondary-color); text-decoration: underline; }
-.evname .sub { font-size: .76rem; color: var(--text-secondary); }
-
-/* --- player profile --- */
-.profile { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-.profile .intro { flex: 1 1 300px; min-width: 0; padding-top: 6px; }
-.portrait {
-  width: 200px; aspect-ratio: 4 / 5; object-fit: cover; display: block; flex: none;
-  border: var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-pink); background: var(--bg-card);
-}
-.handle { font-family: var(--font-mono); font-size: .8rem; color: var(--text-secondary); margin-top: 4px; }
-.badge.plain { color: var(--text-primary); }
-.badge.ink { color: #000; background: var(--ink); }
-.bio { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.bio li { position: relative; padding-left: 22px; line-height: 1.4; }
-.bio li::before { content: "◆"; position: absolute; left: 0; top: 0; color: var(--accent-color); font-size: .85rem; }
-.about { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
-.about .fav-imgs { display: flex; gap: 12px; flex: none; }
-.about .fav-imgs img {
-  width: 130px; aspect-ratio: 5 / 7; object-fit: cover; display: block;
-  border: var(--border-thin); border-radius: 8px; box-shadow: var(--shadow-sm);
-}
-.about dl { margin: 0; flex: 1 1 240px; display: grid; gap: 4px; }
-.about dt { font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; color: var(--secondary-color); margin-top: 8px; }
-.about dt:first-child { margin-top: 0; }
-.about dd { margin: 0; font-size: 1.05rem; }
 td.best { min-width: 220px; }
-.profile .avatar { width: 112px; height: 112px; font-size: 2.4rem; border-width: 3px; box-shadow: var(--shadow-md); }
-.profile h2 { margin: 0; font-size: clamp(1.7rem, 5vw, 2.4rem); text-shadow: 3px 3px 0 #000; overflow-wrap: anywhere; }
-.profile .tagline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.role { background: var(--accent-color); color: #000; }
-.role.management { background: var(--rov-gold); }
+.mini { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini span { font-size: 13px; padding: 2px 7px; background: var(--deep); border: var(--line-sm); white-space: nowrap; }
+.mini span.lit { border-color: var(--hl); }
+.evname { min-width: 180px; }
+.evname a { color: var(--text); text-decoration: none; }
+.evname a:hover { color: var(--teal); text-decoration: underline; }
+.evname .sub { font-size: 13px; color: var(--muted); }
 
-.empty { padding: 18px; text-align: center; color: var(--text-secondary); }
-.section-note { margin: 0 0 14px; font-size: .88rem; color: var(--text-secondary); }
-footer { text-align: center; font-size: .8rem; color: var(--text-secondary); margin-top: 40px; line-height: 1.6; }
+/* Player profile */
+.profile { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 28px; }
+.profile .intro { flex: 1 1 300px; min-width: 0; }
+.profile h2 { font-size: clamp(26px, 5vw, 38px); }
+.profile .avatar { width: 112px; height: 112px; font-size: 38px; border-width: 3px; box-shadow: var(--shadow); }
+.profile .cluster { margin-top: 12px; }
+.portrait { width: 200px; aspect-ratio: 4 / 5; object-fit: cover; display: block; flex: none; border: var(--line); box-shadow: 4px 4px 0 var(--pink); background: var(--card); }
+.handle { font: 500 13px/1.4 var(--mono); color: var(--muted); margin-top: 4px; }
+.bio { margin: 16px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.bio li { position: relative; padding-left: 22px; }
+.bio li::before { content: ""; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; background: var(--pink); border: 1.5px solid #000; }
+.about { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.fav-imgs { display: flex; gap: 12px; flex: none; }
+.fav-imgs img { width: 130px; aspect-ratio: 5 / 7; object-fit: cover; display: block; border: var(--line-sm); box-shadow: var(--shadow-sm); }
+.about dl { margin: 0; flex: 1 1 240px; display: grid; gap: 4px; }
+.about dt { font: 700 12px/1.4 var(--mono); text-transform: uppercase; color: var(--dim); margin-top: 8px; }
+.about dt:first-child { margin-top: 0; }
+.about dd { margin: 0; font-size: 17px; }
 
 @media (max-width: 560px) {
-  .navbar { padding: 0 12px; }
-  .nav-brand { font-size: 1.1rem; }
-  .card { padding: 20px 14px 14px; }
-  .tile .v { font-size: 1.5rem; }
-  .profile .avatar { width: 84px; height: 84px; font-size: 1.8rem; }
+  .top .brand { font-size: 16px; } .top .btn { padding: 9px 12px; }
+  .section { padding: 16px 14px; }
+  .profile .avatar { width: 84px; height: 84px; font-size: 28px; }
   .portrait { width: 150px; }
-  .about .fav-imgs img { width: 110px; }
+  .fav-imgs img { width: 110px; }
   .hide-sm { display: none; }
   .seasons { flex-basis: 100%; margin-right: 0; }
 }
 </style>
 </head>
 <body>
-<nav class="navbar">
-  <div class="nav-brand">Rules of <span>Villainy</span></div>
-  <a class="btn" href="./">← All tools</a>
-</nav>
+<header class="top"><div>
+  <span class="brand"><span class="mark">RoV</span>Rules of Villainy</span>
+  <a class="btn ghost" href="./">← All tools</a>
+</div></header>
 
-<main>
-  <header class="hero">
+<main class="wrap">
+  <div class="hero">
     <h1>The Roster</h1>
-    <div class="badge" id="badge"></div>
-  </header>
+    <p class="mono small muted" id="badge"></p>
+  </div>
 
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="filters" id="filters"></div>
   <section id="panel" role="tabpanel"></section>
-
-  <footer id="footer"></footer>
 </main>
+
+<footer class="foot"><div><span id="footer"></span></div></footer>
 
 <script>
 const DATA = __ROSTER_JSON__;
 
+// `tag` is the rov.css tag variant ("" is teal), `color` the matching token.
 const CATS = {
-  SET:          { label: "Set Champ",   long: "Set championship", color: "#ffd166" },
-  CCQ:          { label: "CCQ",         long: "CCQ",              color: "#ff47ab" },
-  DLC:          { label: "DLC",         long: "Disney Lorcana Challenge", color: "#2ce5c6" },
-  LCQ:          { label: "LCQ",         long: "Last chance qualifier",    color: "#8b68f0" },
-  CHAMPIONSHIP: { label: "Continental", long: "Continental championship", color: "#ff8a5c" },
-  LOCAL:        { label: "Local",       long: "Large local event",        color: "#9fb4ff" },
+  SET:          { label: "Set Champ",   long: "Set championship", tag: "amber", color: "var(--amber)" },
+  CCQ:          { label: "CCQ",         long: "CCQ",              tag: "pink", color: "var(--pink)" },
+  DLC:          { label: "DLC",         long: "Disney Lorcana Challenge", tag: "", color: "var(--teal)" },
+  LCQ:          { label: "LCQ",         long: "Last chance qualifier",    tag: "purple", color: "var(--purple)", edge: "var(--teal)" },
+  CHAMPIONSHIP: { label: "Continental", long: "Continental championship", tag: "white", color: "var(--text)" },
+  LOCAL:        { label: "Local",       long: "Large local event",        tag: "ghost", color: "var(--muted)" },
 };
-const TIER_COLOR = { win: "#ffd166", final: "#d9dcef", top: "#ff47ab", good: "#2ce5c6" };
-const AVATAR_COLORS = ["#9d7bff", "#ff47ab", "#2ce5c6", "#ffd166"];
+const TIERS = {
+  win: { tag: "amber", color: "var(--amber)" }, final: { tag: "white", color: "var(--text)" },
+  top: { tag: "pink", color: "var(--pink)" }, good: { tag: "", color: "var(--teal)" },
+};
+const AVATAR_COLORS = ["var(--teal)", "var(--pink)", "var(--amber)", "var(--text)"];
 
 const players = DATA.players.map((p, i) => ({ ...p, color: AVATAR_COLORS[i % AVATAR_COLORS.length] }));
 const byId = Object.fromEntries(players.map(p => [p.id, p]));
@@ -329,8 +181,8 @@ function avatar(p) {
   const inner = p.photo ? `<img src="${esc(p.photo)}" alt="" loading="lazy">` : esc(initials(p.name));
   return `<span class="avatar" style="--av:${p.color}" aria-hidden="true">${inner}</span>`;
 }
-function catTag(c) { return `<span class="cat" style="--cat:${CATS[c].color}">${CATS[c].label}</span>`; }
-function place(h) { return h ? `<span class="place ${h.tier}">${esc(h.label)}</span>` : ""; }
+function catTag(c) { return `<span class="tag cat ${CATS[c].tag}">${CATS[c].label}</span>`; }
+function place(h) { return h ? `<span class="tag place ${TIERS[h.tier].tag}">${esc(h.label)}</span>` : ""; }
 function finish(r) { return r.rank ? ord(r.rank) : "—"; }
 
 // Best result first: highlighted finishes before the rest, then by the build's
@@ -358,15 +210,15 @@ function totals(rows) {
 }
 
 function tile(k, v, s = "", cls = "") {
-  const long = String(v).length > 8 ? " long" : "";
-  return `<div class="tile ${cls}"><div class="k">${k}</div><div class="v${long}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`;
+  const n = String(v).length, long = n > 9 ? "xlong" : n > 8 ? "long" : "";
+  return `<div class="card stat ${cls}"><span>${k}</span><b class="${long}">${v}</b>${s ? `<p>${s}</p>` : ""}</div>`;
 }
 function evCell(ev) {
   return `<div class="evname"><a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.name)}</a>
     <div class="sub">${esc(ev.store || "")}${ev.players ? ` · ${ev.players} players` : ""}</div></div>`;
 }
 function highlightCard(r, showWho) {
-  return `<a class="hl" href="${esc(r.ev.url)}" target="_blank" rel="noopener">
+  return `<a class="row hl" href="${esc(r.ev.url)}" target="_blank" rel="noopener">
     ${showWho ? avatar(r.p) : ""}
     <div class="body">
       <div class="head">${showWho ? `<div class="who">${esc(r.p.name)}</div>` : `<div class="ev">${esc(r.ev.name)}</div>`}${place(r.highlight)}</div>
@@ -384,10 +236,10 @@ function renderTabs() {
 }
 
 function renderFilters() {
-  const sBtn = (label, name) => `<button class="chip" data-season="${esc(label)}" aria-pressed="${(season?.label || "") === label}" title="${esc(name)}">${esc(label || "All")}</button>`;
-  document.getElementById("filters").innerHTML = `<span class="seasons" role="group" aria-label="Season"><span class="label">Season</span>${
-    sBtn("", "Every season here")}${seasons.map(s => sBtn(s.label, s.name)).join("")}</span><span class="label">Show</span>` + catsPresent.map(c =>
-    `<button class="chip" data-cat="${c}" style="--cat:${CATS[c].color}" aria-pressed="${shownCats.has(c)}" title="${CATS[c].long}">${CATS[c].label}</button>`
+  const sBtn = (label, name) => `<button data-season="${esc(label)}" aria-pressed="${(season?.label || "") === label}" title="${esc(name)}">${esc(label || "All")}</button>`;
+  document.getElementById("filters").innerHTML = `<span class="seasons" role="group" aria-label="Season"><span class="label">Season</span><span class="segmented">${
+    sBtn("", "Every season here")}${seasons.map(s => sBtn(s.label, s.name)).join("")}</span></span><span class="label">Show</span>` + catsPresent.map(c =>
+    `<button class="chip" data-cat="${c}" style="--cat:${CATS[c].color}${CATS[c].edge ? `;--edge:${CATS[c].edge}` : ""}" aria-pressed="${shownCats.has(c)}" title="${CATS[c].long}">${CATS[c].label}</button>`
   ).join("");
 }
 
@@ -413,25 +265,25 @@ function renderTeam() {
 
   return `
   <div class="tiles">
-    ${tile("Events", t.events, `${t.entries} player entries`, "purple")}
+    ${tile("Events", t.events, `${t.entries} player entries`)}
     ${tile("Match record", `${t.w}-${t.l}${t.d ? "-" + t.d : ""}`, `${pct(t.w, t.w + t.l + t.d)} match wins`, "teal")}
     ${tile("Game win rate", pct(t.gw, t.gw + t.gl), `${t.gw}-${t.gl} in games`)}
-    ${tile("Event wins", t.wins, `${t.top8} highlighted top 8s`, "gold")}
+    ${tile("Event wins", t.wins, `${t.top8} highlighted top 8s`, "amber")}
     ${tile("Top cuts", t.cuts, "made the elimination rounds", "pink")}
     ${tile("Highlights", t.hls, "strong finishes below")}
     ${elos.length ? tile(season ? "Avg team Elo now" : "Avg team Elo", Math.round(elos.reduce((a, b) => a + b, 0) / elos.length),
-        topElo ? `top: ${esc(topElo.name)} ${topElo.elo.elo}` : "", "purple") : ""}
+        topElo ? `top: ${esc(topElo.name)} ${topElo.elo.elo}` : "") : ""}
   </div>
 
-  <div class="card"><span class="tag gold">Highlight reel</span>
+  <div class="card section"><div class="eyebrow">Highlight reel</div>
     ${hls.length ? `<div class="reel">${shownHls.map(r => highlightCard(r, true)).join("")}</div>
-      ${hls.length > REEL_SIZE ? `<div style="text-align:center;margin-top:16px"><button class="btn" id="reel-toggle">
+      ${hls.length > REEL_SIZE ? `<div class="more"><button class="btn" id="reel-toggle">
         ${reelOpen ? "Show fewer" : `Show all ${hls.length}`}</button></div>` : ""}`
       : `<div class="empty">No highlighted finishes for this selection.</div>`}
   </div>
 
-  <div class="card"><span class="tag teal">Team leaderboard</span>
-    <p class="section-note">Click a player for their full history.</p>
+  <div class="card section"><div class="eyebrow">Team leaderboard</div>
+    <p class="small muted">Click a player for their full history.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Player</th><th class="num">Events</th><th class="num">Record</th><th class="num">Win %</th>
         <th class="num hide-sm">Top cuts</th><th class="num">Highlights</th><th>Best finish</th><th class="num">Elo</th></tr></thead>
@@ -450,33 +302,31 @@ function renderTeam() {
     </table></div>
   </div>
 
-  <div class="card"><span class="tag purple">Events</span>
+  <div class="card section"><div class="eyebrow">Events</div>
     ${evIds.length ? `<div class="table-wrap"><table>
       <thead><tr><th>Date</th><th>Event</th><th>Type</th><th>Team results</th></tr></thead>
       <tbody>${evIds.map(id => {
         const ev = events[id];
         const rs = rows.filter(r => r.event === id).sort((a, b) => (a.rank || 1e9) - (b.rank || 1e9));
         return `<tr><td class="nowrap">${fmtDate(ev.date)}</td><td>${evCell(ev)}</td><td>${catTag(ev.category)}</td>
-          <td><div class="mini">${rs.map(r => `<span class="${r.highlight ? "lit" : ""}" style="--hl:${r.highlight ? TIER_COLOR[r.highlight.tier] : "transparent"}"
+          <td><div class="mini">${rs.map(r => `<span class="${r.highlight ? "lit" : ""}" style="--hl:${r.highlight ? TIERS[r.highlight.tier].color : "transparent"}"
             title="${esc(r.p.name)}: ${finish(r)}, ${record(r)}">${esc(r.p.name)} <b>${finish(r)}</b></span>`).join("")}</div></td></tr>`;
       }).join("")}</tbody></table></div>`
       : `<div class="empty">No events for this selection.</div>`}
   </div>`;
 }
 
-const INKS = { Amber: "#f2b72f", Amethyst: "#9b5fc0", Emerald: "#3aa55c", Ruby: "#e0384a", Sapphire: "#2b8fd6", Steel: "#a7b2bf" };
-
 function aboutCard(p) {
   const cards = p.favorite_cards || [], imgs = p.card_images || [];
   if (!cards.length && !p.outside) return "";
-  return `<div class="card about"><span class="tag purple">Player card</span>
+  return `<div class="card section"><div class="eyebrow">Player card</div><div class="about">
     ${imgs.length ? `<div class="fav-imgs">${imgs.map((src, i) =>
       `<img src="${esc(src)}" alt="${esc(cards[i] || cards[0] || "Favorite card")}" loading="lazy">`).join("")}</div>` : ""}
     <dl>
       ${cards.length ? `<dt>Favorite card${cards.length > 1 ? "s" : ""}</dt><dd>${cards.map(esc).join(" & ")}</dd>` : ""}
       ${p.outside ? `<dt>When not playing Lorcana</dt><dd>${esc(p.outside)}</dd>` : ""}
     </dl>
-  </div>`;
+  </div></div>`;
 }
 
 function renderPlayer(p) {
@@ -492,36 +342,36 @@ function renderPlayer(p) {
       <h2>${esc(p.title || p.name)}</h2>
       ${p.title && p.title.replace(/\W/g, "").toLowerCase() !== p.name.replace(/\W/g, "").toLowerCase()
         ? `<div class="handle">Plays as ${esc(p.name)}</div>` : ""}
-      <div class="tagline">
-        <span class="badge role ${p.role}">${p.role === "management" ? "Management" : "Team"}</span>
-        <a class="badge" href="${eloLink}" target="_blank" rel="noopener">${elo ? `Elo ${elo.elo} · #${elo.rank.toLocaleString()}` : "eLorcana profile"} ↗</a>
-        ${p.started ? `<span class="badge plain">Since ${esc(p.started)}</span>` : ""}
-        ${(p.inks || []).map(i => `<span class="badge ink" style="--ink:${INKS[i] || "#888"}">${esc(i)}</span>`).join("")}
+      <div class="cluster">
+        <span class="tag ${p.role === "management" ? "amber" : "pink"}">${p.role === "management" ? "Management" : "Team"}</span>
+        <a class="mono small" href="${eloLink}" target="_blank" rel="noopener">${elo ? `Elo ${elo.elo} · #${elo.rank.toLocaleString()}` : "eLorcana profile"} ↗</a>
+        ${p.started ? `<span class="tag ghost">Since ${esc(p.started)}</span>` : ""}
+        ${(p.inks || []).map(i => `<span class="ink-tag ${esc(i.toLowerCase())}-ink">${esc(i)}</span>`).join("")}
       </div>
       ${p.bio && p.bio.length ? `<ul class="bio">${p.bio.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
     </div>
   </div>
   ${aboutCard(p)}
 
-  <div class="tiles" style="margin-top:24px">
-    ${tile("Events", t.events, "", "purple")}
+  <div class="tiles" style="margin-top:28px">
+    ${tile("Events", t.events)}
     ${tile("Match record", t.entries ? `${t.w}-${t.l}${t.d ? "-" + t.d : ""}` : "—", `${pct(t.w, t.w + t.l + t.d)} match wins`, "teal")}
     ${tile("Game win rate", pct(t.gw, t.gw + t.gl), `${t.gw}-${t.gl} in games`)}
     ${tile("Top cuts", t.cuts, "", "pink")}
     ${tile("Best finish", t.best ? (t.best.highlight ? esc(t.best.highlight.label) : finish(t.best)) : "—",
-        t.best ? `${esc(t.best.ev.name)}<br><b>${context(t.best)}</b>` : "", "gold")}
-    ${elo && elo.peak ? tile("Peak Elo", elo.peak, `now ${elo.elo}`, "purple") : ""}
+        t.best ? `${esc(t.best.ev.name)}<br><b>${context(t.best)}</b>` : "", "amber")}
+    ${elo && elo.peak ? tile("Peak Elo", elo.peak, `now ${elo.elo}`) : ""}
   </div>
 
-  ${hls.length ? `<div class="card"><span class="tag gold">Best finishes</span>
+  ${hls.length ? `<div class="card section"><div class="eyebrow">Best finishes</div>
     <div class="reel">${hls.map(r => highlightCard(r, false)).join("")}</div></div>` : ""}
 
-  <div class="card"><span class="tag teal">Event history</span>
+  <div class="card section"><div class="eyebrow">Event history</div>
     ${rows.length ? `<div class="table-wrap"><table>
       <thead><tr><th>Date</th><th>Event</th><th>Type</th><th class="num">Finish</th><th class="num">Record</th>
         <th class="num hide-sm">Games</th><th>Top cut</th></tr></thead>
       <tbody>${rows.map(r => `
-        <tr class="${r.highlight ? "hl-row" : ""}" style="--hl:${r.highlight ? TIER_COLOR[r.highlight.tier] : "transparent"}">
+        <tr class="${r.highlight ? "hl-row" : ""}" style="--hl:${r.highlight ? TIERS[r.highlight.tier].color : "transparent"}">
           <td class="nowrap">${fmtDate(r.ev.date)}</td>
           <td>${evCell(r.ev)}</td>
           <td>${catTag(r.ev.category)}</td>
@@ -563,14 +413,14 @@ document.getElementById("tabs").addEventListener("keydown", e => {
   document.querySelector(`.tab[data-id="${current}"]`)?.focus({ preventScroll: true });
 });
 document.getElementById("filters").addEventListener("click", e => {
-  const c = e.target.closest(".chip");
+  const c = e.target.closest("button");
   if (!c) return;
   if (c.dataset.season != null) {
     season = seasons.find(s => s.label === c.dataset.season) || null;
     reelOpen = false;
     history.replaceState(null, "", location.pathname + (season ? `?season=${season.label}` : "") + location.hash);
     render();
-    document.querySelector(`.chip[data-season="${c.dataset.season}"]`)?.focus({ preventScroll: true });
+    document.querySelector(`button[data-season="${c.dataset.season}"]`)?.focus({ preventScroll: true });
     return;
   }
   const cat = c.dataset.cat;
@@ -592,7 +442,7 @@ document.getElementById("footer").innerHTML =
    (events since ${fmtDate(s.since)}): every DLC, LCQ and continental championship, CCQs with ${s.min_players}+ players,
    and set championships (any size) and other events with ${s.min_players}+ players within ${s.radius_miles} miles of ${esc(s.name)}.
    Elo from <a href="https://elorcana.com" target="_blank" rel="noopener">eLorcana</a>.<br>
-   Styled after <a href="https://loredle.villainy.ink" target="_blank" rel="noopener">Loredle</a>. Not affiliated with Ravensburger or Disney.`;
+   Not affiliated with Ravensburger or Disney.`;
 
 go(location.hash.slice(1));
 </script>
