@@ -69,7 +69,7 @@ class JobTest(unittest.TestCase):
         self.git("fetch", "-q")
         self.git("branch", "-q", "-u", "origin/main")
 
-        client = mock.Mock()
+        client = self.client = mock.Mock()
         client.search_events.side_effect = lambda **_: iter(self.found)
         for target, name, value in [
                 (watch, "ROOT", self.repo), (watch, "HERE", self.repo / "events"), (watch, "CONFIG", self.config),
@@ -320,6 +320,61 @@ class BuildTest(JobTest):
         self.found = [hub(11, "DLC Test: Main Event 1")]
         self.job()
         self.assertIn((sys.executable, "scripts/build.py", "--only", "events"), self.commands)
+
+
+class CancelledSideTest(JobTest):
+    side = SIDE + 'playhub = "https://tcg.ravensburgerplay.com/events/12"\n'
+
+    def test_a_cancelled_side_event_is_emailed_once(self):
+        self.found = [hub(12, "DLC - Fri 2pm - Core Constructed")]
+        self.job()
+        self.found[0]["display_status"] = "canceled"
+        self.job(3)
+        told = [e for e in self.emails if "Core Constructed (fri 14:00) was cancelled" in e and "/events/12" in e]
+        self.assertEqual(len(told), 1)
+
+    def test_an_event_missing_from_the_search_is_looked_up(self):
+        look = self.client.event
+        look.return_value = {"display_status": "complete"}  # unlisted, but fine
+        self.job()
+        look.side_effect = watch.ApiError("server error", status=503)  # says nothing about the event
+        self.assertEqual(self.job(), 0)
+        self.assertFalse(any("was cancelled" in e for e in self.emails))
+        look.side_effect = watch.ApiError("gone", status=404)
+        self.job(2)
+        self.assertEqual(sum("was cancelled" in e for e in self.emails), 1)
+
+
+class LiveTest(JobTest):
+    """The event is on now, with one division linked."""
+
+    def setUp(self):
+        super().setUp()
+        start = datetime.now(timezone.utc) - timedelta(hours=1)
+        text = self.config.read_text(encoding="utf-8").replace("divisions = []", 'divisions = [{ id = 11, name = "Main Event 1" }]')
+        text = watch.re.sub(r'(?m)^start = .*', f'start = "{start.isoformat()}"', text)
+        self.config.write_text(text, encoding="utf-8")
+        self.git("commit", "-qam", "live")
+        self.git("push", "-q")
+        self.refreshes = 0
+        for name, value in (("newest", lambda *_: None), ("kick_refresh", self.kick)):
+            p = mock.patch.object(watch, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def kick(self):
+        self.refreshes += 1
+
+    def test_the_refresh_keeps_going_whatever_state_the_repo_is_in(self):
+        self.job()
+        self.assertEqual(self.refreshes, 1)
+        (self.repo / "notes.txt").write_text("someone was working here")
+        self.job(2)
+        self.assertEqual(self.refreshes, 3)
+        (self.repo / "notes.txt").unlink()
+        self.broken = {"git pull": "Permission denied"}
+        self.job(2)
+        self.assertEqual(self.refreshes, 5)
 
 
 if __name__ == "__main__":

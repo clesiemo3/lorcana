@@ -45,8 +45,13 @@ test('20 lore exactly at the goal, never before', () => {
   assert.equal(mileOf(at(500000)), MILES);
 });
 test('a date that does not exist is skipped', () => {
-  for (const d of ['12/32/2026', '2026-12-32', '1/45/2027', '13/1/2026', 'soon']) assert.equal(toDate(d), null, d);
+  for (const d of ['12/32/2026', '2026-12-32', '1/45/2027', '13/1/2026', '12/32', '2/30/27', '12/24/126', '12/', 'soon']) assert.equal(toDate(d), null, d);
   for (const d of ['12/31/2026', '2026-12-31']) assert.equal(toDate(d), '2026-12-31');
+});
+test('dates without a full year', () => {
+  const want = { '12/24': '2026-12-24', '12/24/26': '2026-12-24', '1/5': '2027-01-05', '01/05/27': '2027-01-05', '2/18': '2027-02-18' };
+  for (const [typed, date] of Object.entries(want)) assert.equal(toDate(typed), date, typed);
+  assert.deepEqual([...toPerson('Flotsam', HEAD + '12/24,3000,,,,\n1/5,4000,,,,\n').days].map(d => d.date), ['2026-12-24', '2027-01-05']);
 });
 test('one mistyped date leaves the page working', async () => {
   const page = await open({ Flotsam: HEAD + '12/23/2026,3000,,,,\n12/32/2026,4000,,,,\n' }, '#Flotsam');

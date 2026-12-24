@@ -8,6 +8,7 @@ For each event in events.toml with an [event.watch] table:
   (update.py --ci) then fetches the results.
 - Organizer's pages: reports changed text (tickets, schedule, side events). Someone
   has to read those, so nothing is edited.
+- Cancelled side events that the planner still links to: emails them, since someone has to pick what replaces them.
 - The evening before: emails which divisions are still missing. Play Hub search leaves out
   unlisted events (DLC Tampa's Youth 8–12 was one), so those need a link from a person.
 - While the event is live: starts events-refresh.yml if it isn't running, because
@@ -44,7 +45,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
 from events.update import AFTER, BEFORE, CANCELED, CONFIG, has_side, is_live, load_events, newest, side_name, when  # noqa: E402
-from lorcana_common.playhub import Client, event_url  # noqa: E402
+from lorcana_common.playhub import ApiError, Client, event_url  # noqa: E402
 
 STATE = Path(os.environ.get("EVENTS_WATCH_STATE") or Path.home() / ".local/state/static-lorcana/events-watch.json")
 ALERT_REPO = "clesiemo3/lorcana-workspace"  # its pi-backup-alert.yml emails by failing on purpose
@@ -128,12 +129,33 @@ def match_sides(sides: list[dict], found: list[dict], tz: ZoneInfo) -> dict[str,
 
 
 def search(client: Client, ev: dict) -> list[dict]:
+    """The organizer's events that weekend, cancelled ones included."""
     w = ev["watch"]
     return [e for e in client.search_events(
         store_id=w["store"], start_date_after=(when(ev["start"]) - timedelta(hours=12)).isoformat(),
         start_date_before=when(ev["end"]).isoformat())
-        if (e.get("store") or {}).get("id") == w["store"] and e.get("display_status") != CANCELED and not e.get("is_test_event")
+        if (e.get("store") or {}).get("id") == w["store"] and not e.get("is_test_event")
         and w["city"].lower() in (e.get("full_address") or "").lower()]
+
+
+def cancelled_sides(client: Client, sides: list[dict], listed: list[dict]) -> list[str]:
+    """Side entries whose linked Play Hub event is cancelled or gone."""
+    status, res = {e["id"]: e.get("display_status") for e in listed}, []
+    for s in sides:
+        if not s.get("playhub"):
+            continue
+        eid = int(s["playhub"].rstrip("/").rsplit("/", 1)[1])
+        if eid not in status:  # unlisted events aren't in the search, so ask for this one
+            try:
+                status[eid] = client.event(eid).get("display_status")
+            except ApiError as e:
+                if e.status != 404:
+                    print(f"{s['name']} ({eid}): {e}", file=sys.stderr)
+                    continue
+                status[eid] = CANCELED
+        if status[eid] == CANCELED:
+            res.append(f"{s['name']} ({s['day']} {s['time']}) was cancelled on Play Hub, but the planner still links to {s['playhub']}")
+    return res
 
 
 def link_divisions(text: str, ev: dict, new: dict[str, int]) -> str:
@@ -171,7 +193,8 @@ def link_sides(text: str, links: dict[str, dict]) -> str:
 
 def check_playhub(client: Client, ev: dict, apply: bool) -> tuple[list[str], list[str]]:
     """Link what's new. Returns (what was linked, what needs a person)."""
-    found = search(client, ev)
+    listed = search(client, ev)
+    found = [e for e in listed if e.get("display_status") != CANCELED]
     have, ids = {d["name"]: d["id"] for d in ev["divisions"]}, {e["id"] for e in found}
     news, unsure, new = [], [], {}
     for name in ORDER:
@@ -194,7 +217,9 @@ def check_playhub(client: Client, ev: dict, apply: bool) -> tuple[list[str], lis
     if ev.get("side"):
         path = HERE / ev["side"]
         text = path.read_text(encoding="utf-8")
-        links = match_sides(tomllib.loads(text)["side"], found, ZoneInfo(ev["timezone"]))
+        sides = tomllib.loads(text)["side"]
+        unsure += cancelled_sides(client, sides, listed)
+        links = match_sides(sides, found, ZoneInfo(ev["timezone"]))
         news += [f"{k}: {e['name']} ({e['id']})" for k, e in links.items()]
         if links:
             text = link_sides(text, links)
@@ -277,6 +302,24 @@ def publish(ev: dict, news: list[str], before: dict[Path, str]) -> None:
     print("pushed")
 
 
+def keep_live(ev: dict, now: datetime) -> str | None:
+    """Start the live results refresh if this event is on. Returns what went wrong, if anything."""
+    if when(ev["start"]) - BEFORE <= now <= when(ev["end"]) + AFTER:
+        try:
+            if is_live(ev, newest(ev["slug"]), now, newest(f"{ev['slug']}-side") if has_side(ev) else None):
+                kick_refresh()
+        except Exception as e:
+            return f"starting the live refresh: {e}"
+    return None
+
+
+def keep_all_live(now: datetime, due: list[str]) -> None:
+    """The refresh runs on GitHub, so trouble with this copy of the repo mustn't stop it."""
+    for ev in load_events():
+        if ev["slug"] in due and (error := keep_live(ev, now)):
+            print(error, file=sys.stderr)
+
+
 def save(state: dict) -> None:
     """Written next to the real file, then swapped in: a power cut can't leave half a file."""
     STATE.parent.mkdir(parents=True, exist_ok=True)
@@ -340,6 +383,7 @@ def job() -> int:
         print("The repo has uncommitted changes; trying again next time.")
         state["dirty"] = state.get("dirty", 0) + 1
         save(state)
+        keep_all_live(now, due)
         if state["dirty"] >= 9 and not state.get("dirty_told"):
             state["dirty_told"] = try_email("Event checks are on hold: static-lorcana on the Pi has had uncommitted changes for 90 minutes.")
             save(state)
@@ -352,6 +396,7 @@ def job() -> int:
         print(f"git: {e}", file=sys.stderr)
         state["sync_fails"] = state.get("sync_fails", 0) + 1
         save(state)
+        keep_all_live(now, due)
         live = any(every(ev, now) == timedelta(0) for ev in load_events() if ev["slug"] in due)
         if state["sync_fails"] >= (FAILS_LIVE if live else FAILS) and state.get("sync_mail") != now.date().isoformat():
             if try_email(f"Event checks are on hold: static-lorcana on the Pi couldn't pull or push {state['sync_fails']} times in a row. {e}"):
@@ -387,12 +432,8 @@ def job() -> int:
         if live and ev.get("pending") and not st.get("missing_told"):
             mail.append("still not found on Play Hub: " + ", ".join(ev["pending"]) + ". They may be unlisted, so send Claude the links if you have them")
             st["missing_told"] = True
-        if when(ev["start"]) - BEFORE <= now <= when(ev["end"]) + AFTER:
-            try:
-                if is_live(ev, newest(ev["slug"]), now, newest(f"{ev['slug']}-side") if has_side(ev) else None):
-                    kick_refresh()
-            except Exception as e:
-                errors.append(f"starting the live refresh: {e}")
+        if error := keep_live(ev, now):
+            errors.append(error)
         st["fails"] = st.get("fails", 0) + 1 if errors else 0
         if errors:
             failed = True
