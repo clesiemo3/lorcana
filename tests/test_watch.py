@@ -179,5 +179,27 @@ class EmailTest(JobTest):
         self.assertIn("uncommitted changes", self.emails[0])
 
 
+class SyncTest(JobTest):
+    def test_a_pull_that_keeps_failing_is_emailed_once_a_day(self):
+        self.broken = {"git pull": "Permission denied"}
+        self.assertEqual(self.job(watch.FAILS_LIVE - 1), 1)
+        self.assertEqual(self.emails, [])
+        self.job(3)
+        self.assertEqual(len(self.emails), 1)
+        self.assertIn("Permission denied", self.emails[0])
+
+    def test_a_conflict_leaves_the_repo_on_its_branch(self):
+        other = self.tmp / "other"
+        self.git("clone", "-q", str(self.tmp / "github.git"), str(other))
+        for repo, text in ((other, "theirs"), (self.repo, "ours")):
+            (repo / "events" / "events.toml").write_text(self.config.read_text(encoding="utf-8").replace('"DLC Test"', f'"{text}"'), encoding="utf-8")
+            self.git("-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-qam", text, cwd=repo)
+        self.git("push", "-q", cwd=other)
+        self.assertEqual(self.job(watch.FAILS_LIVE), 1)
+        self.assertEqual(self.git("branch", "--show-current"), "main")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(len(self.emails), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -270,6 +270,24 @@ def save(state: dict) -> None:
     STATE.write_text(json.dumps(state, ensure_ascii=False))
 
 
+def rebasing() -> bool:
+    return any((ROOT / run("git", "rev-parse", "--git-path", d)).exists() for d in ("rebase-merge", "rebase-apply"))
+
+
+def sync() -> None:
+    """Pull, and push whatever an earlier run couldn't."""
+    if rebasing():
+        raise RuntimeError("a rebase is in progress")
+    try:
+        run("git", "pull", "--rebase", "--quiet")
+    except Exception:
+        if rebasing():  # a conflict: put the repo back, so it isn't left on no branch
+            run("git", "rebase", "--abort")
+        raise
+    if run("git", "rev-list", "@{upstream}..HEAD"):
+        run("git", "push", "--quiet")
+
+
 def try_email(message: str) -> bool:
     try:
         email(message)
@@ -302,9 +320,19 @@ def job() -> int:
             save(state)
         return 0
     state["dirty"], state["dirty_told"] = 0, False
-    run("git", "pull", "--rebase", "--quiet")
-    if run("git", "rev-list", "@{upstream}..HEAD"):
-        run("git", "push", "--quiet")  # an earlier push that didn't get through
+    try:
+        sync()
+        state["sync_fails"] = 0
+    except Exception as e:
+        print(f"git: {e}", file=sys.stderr)
+        state["sync_fails"] = state.get("sync_fails", 0) + 1
+        save(state)
+        live = any(every(ev, now) == timedelta(0) for ev in load_events() if ev["slug"] in due)
+        if state["sync_fails"] >= (FAILS_LIVE if live else FAILS) and state.get("sync_mail") != now.date().isoformat():
+            if try_email(f"Event checks are on hold: static-lorcana on the Pi couldn't pull or push {state['sync_fails']} times in a row. {e}"):
+                state["sync_mail"] = now.date().isoformat()
+                save(state)
+        return 1
     client, failed = Client(), False
     for ev in load_events():
         if ev["slug"] not in due or not ev.get("watch"):
