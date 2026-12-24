@@ -339,3 +339,10 @@ describe('Best of Ink', () => {
     assert.equal(+bestOf(m)['Amber/Ruby'].uid, 2);
   });
 });
+
+test('the popup and the share image show the same points as the standings', () => {
+  // Between top cut rounds Play Hub's posted points lag; model.points adds the wins since, the raw ones don't.
+  const page = readFileSync(new URL('../events/template.html', import.meta.url), 'utf8');
+  assert.equal(page.split('DM().points(p)').length - 1, 2);
+  assert.doesNotMatch(page, /\bs\.pts\b/);
+});

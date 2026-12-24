@@ -532,7 +532,7 @@ function drawer() {
     <div class="stats">
       <div class="stat"><div class="l">Rank</div><div class="v">${p.rank ?? '–'}${p.rank && DM().played ? `<small style="color:var(--muted);font-weight:400"> of ${DM().played}</small>` : ''}</div></div>
       <div class="stat"><div class="l">Record</div><div class="v">${recStr(p.rec)}</div>${p.cut.W + p.cut.L + p.cut.D ? `<div class="l" style="text-transform:none;letter-spacing:0;white-space:nowrap">Swiss ${recStr(p.swiss)}<br>Top cut ${recStr(p.cut)}</div>` : ''}</div>
-      <div class="stat"><div class="l">Points</div><div class="v">${DM().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts}</div></div>
+      <div class="stat"><div class="l">Points</div><div class="v">${DM().points(p)}</div></div>
       <div class="stat"><div class="l">OMW</div><div class="v">${pct(s?.omw)}</div></div>
       <div class="stat"><div class="l">GW</div><div class="v">${pct(s?.gw)}</div></div>
       <div class="stat"><div class="l">OGW</div><div class="v">${pct(s?.ogw)}</div></div>
@@ -639,7 +639,7 @@ async function runCard(p, a) {
   for (const x of res) { const k = a.pd?.[x.m.r.i]; if (k && x.out) pdRec[k][x.out]++; }
   const hasPD = res.some(x => a.pd?.[x.m.r.i] && x.out);
   const boxes = [['Rank', p.rank ? '#' + p.rank : '–', p.rank && DM().played ? `/ ${DM().played}` : ''], ['Record', recStr(p.rec)], ['OMW', pct(s?.omw)],
-    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(DM().newer || !s ? p.rec.W * 3 + p.rec.D : s.pts)]];
+    hasPD ? ['Play · Draw', `${recStr(pdRec.P)} · ${recStr(pdRec.D)}`] : ['Points', String(DM().points(p))]];
   const bw = (W - 2 * P - 3 * 14) / 4;
   boxes.forEach(([l, v, sub], i) => { const x = P + i * (bw + 14); rr(g, x, 310, bw, 100, 16); g.fillStyle = BOX; g.fill();
     if ('letterSpacing' in g) g.letterSpacing = '2px'; T(l.toUpperCase(), x + 18, 346, '600 18px Inter', MUTED, bw - 30); if ('letterSpacing' in g) g.letterSpacing = '0px';
