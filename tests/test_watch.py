@@ -264,5 +264,38 @@ class StateTest(JobTest):
         self.assertEqual(self.saved(), {"dirty": 1})
 
 
+class DivisionTest(unittest.TestCase):
+    def test_real_title_styles(self):
+        for title, want in {
+            "Disney Lorcana Challenge - Friday Main Event 1": "Main Event 1",
+            "Disney Lorcana Challenge - Saturday - Main Event 2": "Main Event 2",
+            "Disney Lorcana Challenge Championship Qualifier (CCQ) - Infinity Constructed": "CCQ",
+            "DLC London: Challenge Championship Qualifier": "CCQ",
+            "DLC - Sat 11am - Youth Division 13-17 Core Constructed": "Youth 13–17",
+            "DLC - Sat 1030am - Youth Division 8-12 Core Constructed": "Youth 8–12",
+            "DLC London: Youth Division (Ages 13-17)": "Youth 13–17",
+            "Friday 14:00 - Core Constructed": None,
+        }.items():
+            self.assertEqual(watch.division(title), want, title)
+
+    def test_a_start_time_is_not_an_age_or_a_number(self):
+        self.assertEqual(watch.division("Saturday 13:00 - Youth Division 8-12"), "Youth 8–12")
+        self.assertIsNone(watch.division("Friday Main Event 1:00 PM check-in"))
+
+    def test_side_events_named_after_a_main_event(self):
+        for title in ("DLC - Fri 6pm - Main Event 1 Warm-Up", "DLC - Fri 5pm - CCQ Trial", "Mini CCQ", "Last Chance Championship Qualifier"):
+            self.assertIsNone(watch.division(title), title)
+
+
+class WrongLinkTest(JobTest):
+    def test_only_the_real_thing_is_linked(self):
+        for other in (hub(21, "DLC Test: Main Event 1 Warm-Up"), hub(22, "TEST Main Event 1", is_test_event=True),
+                      hub(23, "Main Event 1", display_status="canceled"), hub(24, "Main Event 1", store={"id": 99}),
+                      hub(25, "Main Event 1", full_address="1 Main St, Elsewhere")):
+            self.found = [other]
+            self.job()
+            self.assertEqual(self.event()["divisions"], [], other)
+
+
 if __name__ == "__main__":
     unittest.main()

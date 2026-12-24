@@ -65,9 +65,15 @@ def every(ev: dict, now: datetime) -> timedelta | None:
 
 # ---- Play Hub -----------------------------------------------------------------
 
+# Side events named after a main one ("CCQ Trial", "Main Event 1 Warm-Up").
+NOT_MAIN = re.compile(r"warm[ -]?up|\btrials?\b|\bmini\b|grinder|on[ -]?demand|side[ -]?event|last chance|\blcq\b")
+
+
 def division(title: str) -> str | None:
     """The main division a Play Hub title (or side file name) is, if any."""
-    t = title.lower()
+    t = re.sub(r"\b\d{1,2}:\d{2}", " ", title.lower())  # a start time isn't an age or a number: "13:00 - Youth 8-12"
+    if NOT_MAIN.search(t):
+        return None
     if m := re.search(r"main event\s*([12])\b", t):
         return f"Main Event {m[1]}"
     if re.search(r"\bccq\b|championship qualifier", t):
@@ -126,7 +132,7 @@ def search(client: Client, ev: dict) -> list[dict]:
     return [e for e in client.search_events(
         store_id=w["store"], start_date_after=(when(ev["start"]) - timedelta(hours=12)).isoformat(),
         start_date_before=when(ev["end"]).isoformat())
-        if (e.get("store") or {}).get("id") == w["store"] and e.get("display_status") != CANCELED
+        if (e.get("store") or {}).get("id") == w["store"] and e.get("display_status") != CANCELED and not e.get("is_test_event")
         and w["city"].lower() in (e.get("full_address") or "").lower()]
 
 
