@@ -172,10 +172,13 @@ def link_sides(text: str, links: dict[str, dict]) -> str:
 def check_playhub(client: Client, ev: dict, apply: bool) -> tuple[list[str], list[str]]:
     """Link what's new. Returns (what was linked, what needs a person)."""
     found = search(client, ev)
-    have = {d["name"] for d in ev["divisions"]}
+    have, ids = {d["name"]: d["id"] for d in ev["divisions"]}, {e["id"] for e in found}
     news, unsure, new = [], [], {}
     for name in ORDER:
-        hits = [e for e in found if division(e["name"]) == name]
+        hits = sorted((e for e in found if division(e["name"]) == name), key=lambda e: e["id"])
+        if name in have and hits and have[name] not in ids:
+            unsure.append(f"{name} is linked to {event_url(have[name])}, which Play Hub no longer lists (cancelled?), but it has "
+                          + " and ".join(event_url(e["id"]) for e in hits))
         if name in have or not hits:
             continue
         if len(hits) > 1:

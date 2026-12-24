@@ -297,5 +297,23 @@ class WrongLinkTest(JobTest):
             self.assertEqual(self.event()["divisions"], [], other)
 
 
+class ReplacedTest(JobTest):
+    def test_two_candidates_are_asked_about_once_whatever_their_order(self):
+        self.found = [hub(31, "Main Event 1"), hub(32, "Main Event 1 (new)")]
+        self.job()
+        self.found.reverse()
+        self.job()
+        self.assertEqual(sum("could be" in e for e in self.emails), 1)
+
+    def test_a_division_that_was_cancelled_and_listed_again_is_reported(self):
+        self.found = [hub(31, "Main Event 1")]
+        self.job()
+        self.found = [hub(31, "Main Event 1", display_status="canceled"), hub(32, "Main Event 1")]
+        self.job(2)
+        told = [e for e in self.emails if "/events/31" in e and "/events/32" in e]
+        self.assertEqual(len(told), 1)
+        self.assertEqual(self.event()["divisions"], [{"id": 31, "name": "Main Event 1"}])  # a person decides
+
+
 if __name__ == "__main__":
     unittest.main()
