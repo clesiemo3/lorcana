@@ -201,5 +201,49 @@ class SyncTest(JobTest):
         self.assertEqual(len(self.emails), 1)
 
 
+class PagesTest(JobTest):
+    def later(self):
+        """An hour goes by, so the pages are due again."""
+        state = self.saved()
+        state["dlc-test"]["pages_at"] = "2020-01-01T00:00:00+00:00"
+        self.state.write_text(json.dumps(state))
+
+    def news(self) -> str:
+        return "\n".join(e for e in self.emails if "organizer.example" in e)
+
+    def test_pages_that_were_there_from_the_start_are_not_news(self):
+        self.pages = [page("https://organizer.example/a", "Badges soon")]
+        self.job()
+        self.later()
+        self.job()
+        self.assertEqual(self.news(), "")
+
+    def test_a_changed_line_is_reported(self):
+        self.pages = [page("https://organizer.example/a", "Badges soon")]
+        self.job()
+        self.later()
+        self.pages = [page("https://organizer.example/a", "Badges on sale")]
+        self.job()
+        self.assertIn("-Badges soon; +Badges on sale", self.news())
+
+    def test_the_first_page_to_appear_is_reported(self):
+        self.job()  # the organizer has no page yet
+        self.later()
+        self.pages = [page("https://organizer.example/a", "Badges on sale")]
+        self.job()
+        self.assertIn("new page https://organizer.example/a", self.news())
+
+    def test_a_change_is_not_lost_when_another_page_is_broken(self):
+        a, b = page("https://organizer.example/a", "Badges soon"), page("https://organizer.example/b", "Hotels")
+        self.pages = [a, b]
+        self.job()
+        self.later()
+        self.pages = [page("https://organizer.example/a", "Badges on sale"), {**b, "content": {"rendered": None}}]
+        self.assertEqual(self.job(), 1)
+        self.pages[1] = b
+        self.job()
+        self.assertIn("+Badges on sale", self.news())
+
+
 if __name__ == "__main__":
     unittest.main()

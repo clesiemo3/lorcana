@@ -207,18 +207,19 @@ def page_lines(content: str) -> list[str]:
     return [t for line in s.splitlines() if (t := " ".join(line.split()))]
 
 
-def check_pages(ev: dict, seen: dict) -> list[str]:
-    """What changed on the organizer's pages since `seen` ({link: lines}), which is updated."""
+def check_pages(ev: dict, seen: dict, first: bool) -> list[str]:
+    """What changed on the organizer's pages since `seen` ({link: lines}), which is updated once every
+    page has been read. The first check only remembers them; finding none then is fine, and the first to appear is news."""
     req = urllib.request.Request(ev["watch"]["pages"] + "&per_page=20&_fields=link,title,content",
                                  headers={"User-Agent": "static-lorcana events"})  # Pastimes answers 502 to BROWSER_UA
     with urllib.request.urlopen(req, timeout=60) as resp:
         pages = json.load(resp)
-    first, news = not seen, []
+    fresh, news = {}, []
     for p in pages:
         if ev["watch"]["city"].lower() not in p["title"]["rendered"].lower():
             continue  # the search also finds pages that only mention it
         lines, old = page_lines(p["content"]["rendered"]), seen.get(p["link"])
-        seen[p["link"]] = lines
+        fresh[p["link"]] = lines
         if first or lines == old:
             continue
         if old is None:
@@ -226,6 +227,7 @@ def check_pages(ev: dict, seen: dict) -> list[str]:
             continue
         diff = [d for d in difflib.unified_diff(old, lines, lineterm="", n=0) if d[0] in "+-" and d[:3] not in ("+++", "---")]
         news.append(f"{p['link']} changed: " + "; ".join(diff[:8])[:500] + (f"; and {len(diff) - 8} more lines" if len(diff) > 8 else ""))
+    seen.update(fresh)
     return news
 
 
@@ -353,7 +355,7 @@ def job() -> int:
         # Pages don't need reading every 10 minutes, so hourly at most.
         if not st.get("pages_at") or now - when(st["pages_at"]) >= timedelta(minutes=58):
             try:
-                mail += check_pages(ev, st.setdefault("pages", {}))
+                mail += check_pages(ev, st.setdefault("pages", {}), first=not st.get("pages_at"))
                 st["pages_at"] = now.isoformat()
             except Exception as e:
                 errors.append(f"organizer's pages: {e}")
