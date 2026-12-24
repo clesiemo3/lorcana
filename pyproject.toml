@@ -11,4 +11,4 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-lorcana-common = { git = "ssh://git@github.com/clesiemo3/lorcana-common.git", rev = "v0.3.0" }
+lorcana-common = { git = "ssh://git@github.com/clesiemo3/lorcana-common.git", rev = "v0.4.0" }

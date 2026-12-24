@@ -4,8 +4,8 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "lorcana-common"
-version = "0.3.0"
-source = { git = "ssh://git@github.com/clesiemo3/lorcana-common.git?rev=v0.3.0#048e3bfec79bebd4ef9baa6b15b36abd17caa86b" }
+version = "0.4.0"
+source = { git = "ssh://git@github.com/clesiemo3/lorcana-common.git?rev=v0.4.0#26b0a1766cf77a8b39007ea532df688310ffdd0a" }
 
 [[package]]
 name = "static-lorcana"
@@ -16,4 +16,4 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "lorcana-common", git = "ssh://git@github.com/clesiemo3/lorcana-common.git?rev=v0.3.0" }]
+requires-dist = [{ name = "lorcana-common", git = "ssh://git@github.com/clesiemo3/lorcana-common.git?rev=v0.4.0" }]

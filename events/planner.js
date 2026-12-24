@@ -6,7 +6,8 @@
 // custom blocks) with a win rate. Each item counts in both scenarios ("I make
 // Day 2" / "I don't") or in only one, so a player can plan backups for the day
 // a main event would otherwise take. Plans live in the URL (#s=…; old #tab=plan links redirect) and
-// in localStorage, and export to Google Sheets as rows with live formulas.
+// in localStorage (a link that differs from your saved plan opens next to it, unsaved, until you choose to
+// replace yours), and export to Google Sheets as rows with live formulas.
 (() => {
 const SIDE = JSON.parse(document.getElementById('side-data').textContent);
 const SLUG = SIDE.slug;
@@ -68,10 +69,27 @@ function decode(code) {
   } catch { return null; }
 }
 const KEY = `planner:${SLUG}`;
-const save = () => { try { localStorage.setItem(KEY, encode(st)); } catch {} };
+let mine = null;  // your own plan's code while a different one from a link is open: that one isn't saved over yours
+const save = () => { if (!mine) try { localStorage.setItem(KEY, encode(st)); } catch {} };
+// This browser's saved plan as a code, unless there's none or it's still the empty starting plan.
+function savedCode() {
+  let s = null;
+  try { s = decode(localStorage.getItem(KEY) || ''); } catch {}
+  if (!s) return null;
+  const now = st;
+  st = blank(); setBadge(st.badge);
+  const start = encode(st);
+  st = now;
+  return encode(s) === start ? null : encode(s);
+}
 let lastCode = '';
 function fromHash(code) {
-  if (code && code !== lastCode) { const s = decode(code); if (s) { st = s; lastCode = code; save(); } }
+  if (!code || code === lastCode) return;
+  const s = decode(code); if (!s) return;
+  const own = savedCode();
+  st = s; lastCode = code;
+  mine = own && own !== encode(s) ? own : null;
+  save();
 }
 
 // ---- maths ------------------------------------------------------------------
@@ -372,6 +390,8 @@ function view() {
   const code = encode(st);
   const link = `${location.origin}${location.pathname}#s=${code}`;
   return `<div class="planner">
+  ${mine ? `<div class="card pad pl-visit" role="status"><p><b>This plan came from a link.</b> Your own plan is still saved in this browser, and changes you make here don't touch it.</p>
+    <div class="pl-actions"><button class="pill" data-pa="mine">Back to my plan</button><button class="pill" data-pa="keep">Replace my plan with this one</button></div></div>` : ''}
   <p class="note pl-intro">Build your DLC weekend and see what it pays in Prize Tix. Add your main event, then pick backups for the day you'd lose if you don't make Day 2. Plans save in this browser; share or bookmark the link to rebuild one anywhere.</p>
   <div class="card pad pl-top">
     <label class="pl-f">Win rate <input type="range" min="0" max="100" step="5" value="${st.p}" data-pk="p" aria-label="Win rate"> <b id="pl-p">${st.p}%</b></label>
@@ -381,7 +401,7 @@ function view() {
   </div>
   ${summary(P)}
   ${st.items.length ? timeline(P) : ''}
-  <h3 class="pl-h">My schedule</h3>
+  <h3 class="pl-h">${mine ? 'Schedule' : 'My schedule'}</h3>
   ${sorted.length ? sorted.map(rowHTML).join('') : '<div class="card"><p class="empty">Nothing yet. Add events from the list below: your main event first, then side events and On Demand runs.</p></div>'}
   <div class="pl-actions">
     <button class="pill" data-pa="custom">+ Custom block</button>
@@ -629,6 +649,8 @@ document.addEventListener('click', ev => {
   if (a === 'cother') { st.cart.push({ id: 'c', name: 'Other item', tix: 1000, q: 1 }); return changed(); }
   if (a === 'cempty') { st.cart = []; return changed(); }
   if (a === 'clear') { if (confirm('Clear this plan? Your prize cart stays.')) { st = { ...blank(), badge: st.badge, p: st.p, cart: st.cart }; changed(); } return; }
+  if (a === 'mine') { const s = decode(mine); mine = null; if (s) st = s; changed(); return say('This is your own plan again.'); }
+  if (a === 'keep') { if (confirm('Replace your own plan with this one?')) { mine = null; changed(); say('This is your plan now.'); } return; }
   if (a === 'copy') return copy(document.getElementById('pl-link').value, 'Link copied.');
   if (a === 'sheet') return copy(tsv(sheetRows()), 'Copied. Paste into cell A1 of a Google Sheet; totals and ratios are live formulas.');
   if (a === 'csv') {
@@ -676,6 +698,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .planner .pl-f input[type=number] { width: 84px; }
 .planner .pl-grow { flex: 1 1 220px; } .planner .pl-grow input { flex: 1; min-width: 0; }
 .planner .pl-chk { font-size: .84rem; display: inline-flex; gap: 6px; align-items: center; }
+.planner .pl-visit { border-color: var(--accent); margin-bottom: 12px; } .planner .pl-visit p { margin: 0; } .planner .pl-visit .pl-actions { margin-bottom: 0; }
 .planner .pl-scen { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .planner .pl-h { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 22px 0 8px; }
 .planner .pl-muted { color: var(--muted); }

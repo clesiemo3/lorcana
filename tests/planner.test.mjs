@@ -30,13 +30,13 @@ function open({ hash = '', saved } = {}) {
     location: { hash: hash && '#s=' + hash, origin: 'https://example.com', pathname: '/x-tickets' },
     localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
     navigator: { clipboard: { writeText: async s => { copied.push(s); } } },
-    URLSearchParams, TextEncoder, TextDecoder, atob, btoa, setTimeout: () => 0, clearTimeout() {},
+    confirm: () => true, URLSearchParams, TextEncoder, TextDecoder, atob, btoa, setTimeout: () => 0, clearTimeout() {},
   });
   page.window = page;
   vm.runInContext(CODE, page);
   const click = data => on.click({ target: { closest: () => ({ dataset: data }) } });
   const set = (data, value) => on.change({ target: { dataset: data, value, closest: () => true } });
-  return { view: () => page.Planner.view(), code: () => page.Planner.code(), click, set, saved: () => store.get('planner:dlc-test'),
+  return { view: () => page.Planner.view(), code: () => page.Planner.code(), click, set, saved: () => store.get('planner:dlc-test'), follow: code => page.Planner.fromHash(code),
     add: id => click({ pa: 'add', id }),
     items: () => JSON.parse(Buffer.from(page.Planner.code(), 'base64url'))[4].map(a => a[0]),
     sheet: () => { click({ pa: 'sheet' }); return copied.at(-1).split('\n').map(r => r.split('\t')); } };
@@ -91,6 +91,39 @@ test('a link that was cut short shows the saved plan, and does not replace it', 
   assert.deepEqual(p.items(), ['s1']);
   assert.equal(p.saved(), mine);
   assert.deepEqual(open({ hash: 'WzEsNTAsIm' }).items(), ['m1']);
+});
+const MINE = share([1, 70, 'n', 'a', [['s1']]]), THEIRS = share([1, 40, 'n', 'a', [['s2']]]);
+test("a friend's plan opens next to yours, and changing it leaves yours alone", () => {
+  const p = open({ hash: THEIRS, saved: MINE });
+  assert.deepEqual(p.items(), ['s2']);
+  assert.match(p.view(), /came from a link/);
+  p.add('o1');
+  assert.equal(p.saved(), MINE);
+  const again = open({ hash: p.code(), saved: p.saved() });  // a reload
+  assert.deepEqual(again.items(), ['s2', 'o1']);
+  assert.match(again.view(), /came from a link/);
+  p.click({ pa: 'mine' });
+  assert.deepEqual(p.items(), ['s1']);
+  assert.doesNotMatch(p.view(), /came from a link/);
+  p.add('o1');
+  assert.deepEqual(open({ saved: p.saved() }).items(), ['s1', 'o1']);
+});
+test("a friend's plan replaces yours only when you choose that", () => {
+  const p = open({ saved: MINE });
+  p.follow(THEIRS);  // pasted into the open page
+  assert.equal(p.saved(), MINE);
+  p.click({ pa: 'keep' });
+  assert.deepEqual(open({ saved: p.saved() }).items(), ['s2']);
+  assert.doesNotMatch(p.view(), /came from a link/);
+});
+test('no question when there is nothing of yours to lose', () => {
+  const start = open().code();
+  for (const saved of [undefined, start, THEIRS]) {
+    const p = open({ hash: THEIRS, saved });
+    assert.doesNotMatch(p.view(), /came from a link/);
+    p.add('o1');
+    assert.deepEqual(open({ saved: p.saved() }).items(), ['s2', 'o1']);
+  }
 });
 test('nonsense in a link is left out', () => {
   const p = open({ hash: share([1, 50, 'n', '', [['constructor'], ['__proto__'], ['o1', '', 'a', 'someday', 'noon']], [['toString', 2]]]) });
