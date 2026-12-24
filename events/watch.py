@@ -270,13 +270,23 @@ def save(state: dict) -> None:
     STATE.write_text(json.dumps(state, ensure_ascii=False))
 
 
+def try_email(message: str) -> bool:
+    try:
+        email(message)
+        return True
+    except Exception as e:
+        print(f"email failed, will try again: {e}", file=sys.stderr)
+        return False
+
+
 def job() -> int:
     now = datetime.now(timezone.utc)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     due = []
     for ev in load_events():
         gap = every(ev, now) if ev.get("watch") else None
-        last = state.get(ev["slug"], {}).get("last")
+        st = state.get(ev["slug"], {})
+        last = None if st.get("mail") else st.get("last")  # an email that didn't go out is due now
         # Two minutes' grace, so a timer that starts a little early doesn't skip an hour.
         if gap is not None and (not last or now - when(last) >= gap - timedelta(minutes=2)):
             due.append(ev["slug"])
@@ -287,10 +297,11 @@ def job() -> int:
         print("The repo has uncommitted changes; trying again next time.")
         state["dirty"] = state.get("dirty", 0) + 1
         save(state)
-        if state["dirty"] == 9:
-            email("Event checks are on hold: static-lorcana on the Pi has had uncommitted changes for 90 minutes.")
+        if state["dirty"] >= 9 and not state.get("dirty_told"):
+            state["dirty_told"] = try_email("Event checks are on hold: static-lorcana on the Pi has had uncommitted changes for 90 minutes.")
+            save(state)
         return 0
-    state["dirty"] = 0
+    state["dirty"], state["dirty_told"] = 0, False
     run("git", "pull", "--rebase", "--quiet")
     if run("git", "rev-list", "@{upstream}..HEAD"):
         run("git", "push", "--quiet")  # an earlier push that didn't get through
@@ -338,9 +349,14 @@ def job() -> int:
                 st["failed_mail"] = now.date().isoformat()
         else:
             st["last"] = now.isoformat()
+        mail = st["mail"] = st.get("mail", []) + mail  # kept until it's sent
         save(state)
         if mail:
-            email(f"{ev['name']}: " + " | ".join(mail) + " | To update the site, ask Claude in static-lorcana.")
+            if try_email(f"{ev['name']}: " + " | ".join(mail) + " | To update the site, ask Claude in static-lorcana."):
+                st["mail"] = []
+                save(state)
+            else:
+                failed = True
     return int(failed)
 
 

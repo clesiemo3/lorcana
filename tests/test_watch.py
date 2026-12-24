@@ -160,5 +160,24 @@ class HalfEditTest(JobTest):
         self.assertEqual(self.git("status", "--porcelain"), "")  # else every later run waits for a person
 
 
+class EmailTest(JobTest):
+    def test_an_email_that_failed_is_sent_by_the_next_run(self):
+        self.broken = {"gh": "no network"}
+        self.assertEqual(self.job(), 1)
+        self.broken = {}
+        self.job(2)
+        self.assertEqual(len(self.emails), 1)
+        self.assertIn("still not found on Play Hub: Main Event 1, Youth 8–12", self.emails[0])
+
+    def test_uncommitted_changes_are_reported_once_even_if_the_first_email_fails(self):
+        (self.repo / "notes.txt").write_text("someone was working here")
+        self.broken = {"gh": "no network"}
+        self.job(9)
+        self.broken = {}
+        self.job(3)
+        self.assertEqual(len(self.emails), 1)
+        self.assertIn("uncommitted changes", self.emails[0])
+
+
 if __name__ == "__main__":
     unittest.main()
