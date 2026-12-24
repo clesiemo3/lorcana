@@ -13,6 +13,7 @@ __ROV_CSS__
 /* Only what this page adds. rov.css (next to this file) is pasted in above, unedited. */
 .top { position: sticky; top: 0; } .top > div { flex-wrap: nowrap; } .top .btn { flex: none; }
 .hero { margin-bottom: 20px; } .hero p { margin: 8px 0 0; }
+.foot span { overflow-wrap: anywhere; }
 .nowrap { white-space: nowrap; }
 
 /* Player tabs and filters */
@@ -102,7 +103,9 @@ td.best { min-width: 220px; }
 .bio li::before { content: ""; position: absolute; left: 0; top: .5em; width: 9px; height: 9px; background: var(--pink); border: 1.5px solid #000; }
 .about { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
 .fav-imgs { display: flex; gap: 12px; flex: none; }
-.fav-imgs img { width: 130px; aspect-ratio: 5 / 7; object-fit: cover; display: block; border: var(--line-sm); box-shadow: var(--shadow-sm); }
+/* Card images get a real card's round corners (3 mm on 63 x 88 mm), the one exception to square corners.
+   No hard shadow: behind a round corner it looks like a crooked box. */
+.fav-imgs img { width: 130px; aspect-ratio: 734 / 1024; object-fit: cover; display: block; border-radius: 4.8% / 3.4%; }
 .about dl { margin: 0; flex: 1 1 240px; display: grid; gap: 4px; }
 .about dt { font: 700 12px/1.4 var(--mono); text-transform: uppercase; color: var(--dim); margin-top: 8px; }
 .about dt:first-child { margin-top: 0; }
@@ -136,7 +139,11 @@ td.best { min-width: 220px; }
   <section id="panel" role="tabpanel"></section>
 </main>
 
-<footer class="foot"><div><span id="footer"></span></div></footer>
+<footer class="foot"><div>
+  <span id="footer"></span>
+  <!-- Ravensburger's Fan Content policy requires this credit, word for word (see ../CLAUDE.md) -->
+  <span>This website uses trademarks and/or copyrights associated with <i>Disney Lorcana</i> TCG, used under Ravensburger’s Community Code Policy (<a href="https://cdn.ravensburger.com/lorcana/community-code-en" target="_blank" rel="noopener">https://cdn.ravensburger.com/lorcana/community-code-en</a>). We are expressly prohibited from charging you to use or access this content. This website is not published, endorsed, or specifically approved by Disney or Ravensburger. For more information about <i>Disney Lorcana</i> TCG, visit <a href="https://www.disneylorcana.com/en-US/" target="_blank" rel="noopener">https://www.disneylorcana.com/en-US/</a>.</span>
+</div></footer>
 
 <script>
 const DATA = __ROSTER_JSON__;
@@ -441,8 +448,7 @@ document.getElementById("footer").innerHTML =
   `Results from <a href="https://tcg.ravensburgerplay.com" target="_blank" rel="noopener">Ravensburger Play Hub</a>
    (events since ${fmtDate(s.since)}): every DLC, LCQ and continental championship, CCQs with ${s.min_players}+ players,
    and set championships (any size) and other events with ${s.min_players}+ players within ${s.radius_miles} miles of ${esc(s.name)}.
-   Elo from <a href="https://elorcana.com" target="_blank" rel="noopener">eLorcana</a>.<br>
-   Not affiliated with Ravensburger or Disney.`;
+   Elo from <a href="https://elorcana.com" target="_blank" rel="noopener">eLorcana</a>.`;
 
 go(location.hash.slice(1));
 </script>

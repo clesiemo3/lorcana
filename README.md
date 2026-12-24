@@ -123,8 +123,10 @@ Published tools are in `tools/`; drafts are in `draft_tools/`.
     the bios, since the page's own stats keep those current.
   - Photos: `rov_roster/photos/<id>.jpg` is the portrait (the ids in
     `team.toml`, e.g. `jimmy.jpg`) and `<id>-card1.jpg`, `<id>-card2.jpg` the
-    favorite card images, cropped from the announcement cards. Players
-    without a portrait show their initials.
+    favorite card images: the official pictures (`images.full` in LorcanaJSON) at
+    520px wide, in the printing the player picked. The page rounds their corners;
+    the files stay unaltered. Players without a portrait show
+    their initials.
 
 - **Events** (`events/`, generated into `_site/events/`): a hub of event
   pages for CCQs and DLCs. Each page has standings with Play Hub's
