@@ -102,3 +102,14 @@ test('adding an event twice keeps one', () => {
   p.add('s1'); p.add('s1'); p.add('o1'); p.add('o1');
   assert.deepEqual(p.items(), ['m1', 's1', 'o1', 'o1']);  // On Demand can be played again
 });
+test("names from a link can't become formulas in someone's sheet", () => {
+  const evil = '=IMPORTXML("https://example.com","//a")';
+  const rows = open({ hash: share([1, 50, 'n', '', [['c', '', 'a', 'sat', '12:00', 1, -1, evil, 1, 0, 0]], [['c', 1, '+1 mat', 100]]]) }).sheet();
+  assert.ok(rows.some(r => r[3] === "'" + evil));
+  assert.ok(rows.some(r => r[3] === "'+1 mat"));
+  assert.ok(!rows.some(r => /^[=+@-]/.test(r[3] || '')));
+});
+test("a set record doesn't turn into a date in the sheet", () => {
+  const p = open({ hash: share([1, 50, 'n', '', [['s1', 2]]]) });
+  assert.equal(p.sheet()[1].at(-1), 'Record 2-1');
+});

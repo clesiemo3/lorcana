@@ -546,10 +546,11 @@ function sheetRows() {
   if (P.badge) add(['', '', '', P.badge.name, 1, P.badge.cost, 0, 0, 0, P.badge.tix, 0, 0, 0, f.tix, f.cost, 0, f.tpd, '', P.badge.note || '']);
   for (const r of rows) {
     const b = r.blocks[0];
-    if (r.it.id === 'c') { add([DAY_SHORT[b.day], clock(b.s), clock(b.e), r.name, 1, r.cost, 0, 0, 0, r.tix, 0, 0, 0, f.tix, f.cost, r.hours, f.tpd, f.tph, 'Custom']); continue; }
+    if (r.it.id === 'c') { add([DAY_SHORT[b.day], clock(b.s), clock(b.e), plain(r.name), 1, r.cost, 0, 0, 0, r.tix, 0, 0, 0, f.tix, f.cost, r.hours, f.tpd, f.tph, 'Custom']); continue; }
     const e = r.e, n = e.day === 'od' ? Math.max(1, r.it.n || 1) : 1, run = runOf(e, q, r.it.w, r.it.m);
     const bonus = r.tix - run.tix * n;
-    const rec = r.it.w != null ? recLabel(e, r.it.w) : `expected at ${st.p}%`;
+    const rec = r.it.w != null ? `Record ${recLabel(e, r.it.w)}` :  // a bare "2-1" turns into a date
+      `expected at ${st.p}%`;
     add([DAY_SHORT[b.day], clock(b.s), clock(b.e), e.name, n, +perPlayer(e).toFixed(2), e.rounds || 1, +run.W.toFixed(3), +run.L.toFixed(3), e.part || 0, e.win || 0, e.loss || 0, bonus, f.tix, f.cost, +(r.hours).toFixed(2), f.tpd, f.tph,
       [rec, ...r.extra, ...(e.prizes || [])].join('; ')]);
     for (const b2 of r.blocks.slice(1)) add([DAY_SHORT[b2.day], clock(b2.s), clock(b2.e), b2.label, 0, 0, 0, 0, 0, 0, 0, 0, 0, '', '', '', '', '', 'Hours counted on the row above']);
@@ -563,15 +564,17 @@ function sheetRows() {
     add([]);
     add(['', '', '', 'Prize wall cart', 'Qty', '', '', '', '', 'Tix each', '', '', '', 'Tix', '', '', '', '', '']);
     const first = out.length + 1;
-    for (const c of st.cart) { const x = cartLine(c); add(['', '', '', x.name, c.q, '', '', '', '', x.tix, '', '', '', r => `=E${r}*J${r}`, '', '', '', '', '']); }
+    for (const c of st.cart) { const x = cartLine(c); add(['', '', '', plain(x.name), c.q, '', '', '', '', x.tix, '', '', '', r => `=E${r}*J${r}`, '', '', '', '', '']); }
     const lastCart = out.length;
     add(['', '', '', 'Cart total', '', '', '', '', '', '', '', '', '', `=SUM(N${first}:N${lastCart})`]);
     add(['', '', '', 'Tix left after the cart', '', '', '', '', '', '', '', '', '', r => `=N${totalRow}-N${r - 1}`]);
   }
   return out;
 }
-const tsv = rows => rows.map(r => r.map(c => String(c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
-const csv = rows => rows.map(r => r.map(c => { const s = String(c); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\n');
+// Text someone typed (it can come from a shared link): never a formula in their spreadsheet.
+const plain = s => /^[=+\-@]/.test(s.trim()) ? "'" + s : s;
+const tsv = rows => rows.map(r => r.map(c => String(c).replace(/[\t\r\n]/g, ' ')).join('\t')).join('\n');
+const csv = rows => rows.map(r => r.map(c => { const s = String(c); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\n');
 async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); say(msg); }
   catch { say('Couldn\'t copy automatically. Select the text and copy it.'); }
