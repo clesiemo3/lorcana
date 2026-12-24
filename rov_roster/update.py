@@ -9,9 +9,9 @@ one's registrations for the team's Play Hub ids:
   whatever its size, and every other event there with at least `min_players`
   players (CCQs, 1Ks, box tournaments).
 
-Events the team played in are cached in rov_roster/cache/ (gitignored) using the
-standings-aggregator's cache format, so its cache can be copied in to skip
-downloads. Elo comes from eLorcana, which also fills in majors that Play Hub's
+Events the team played in are cached in rov_roster/cache/ (gitignored) in the
+format standings-aggregator also uses (lorcana_common.event_results), so its
+cache can be copied in to skip downloads. Elo comes from eLorcana, which also fills in majors that Play Hub's
 search misses (some aren't public there). The page is built by build.py.
 
     uv run python3 rov_roster/update.py [--refresh]
@@ -28,6 +28,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
+from lorcana_common.event_results import Cache, EventView, local_date  # noqa: E402
 from lorcana_common.playhub import (  # noqa: E402
     NAME_SEARCHES,
     SIDE_EVENT_RE,
@@ -35,9 +36,8 @@ from lorcana_common.playhub import (  # noqa: E402
     Client,
     categorize,
     event_url,
+    parse_record,
 )
-from rov_roster.lsa.cache import Cache  # noqa: E402
-from rov_roster.lsa.report import EventView, _local_date, _parse_record  # noqa: E402
 
 TEAM = HERE / "team.toml"
 RESULTS = HERE / "results.json"
@@ -111,7 +111,7 @@ def result_row(view: EventView, uid: int) -> dict | None:
     r = view.row(uid, "")
     final, swiss = view.final.get(uid), view.swiss.get(uid)
     src = final or swiss or {}
-    w, l, d = _parse_record(src.get("match_record"))
+    w, l, d = parse_record(src.get("match_record"))
     return {
         "rank": src.get("rank"),
         "wins": w,
@@ -215,7 +215,7 @@ def main() -> None:
         ev = bundle["event"]
         events[str(eid)] = {
             "name": (ev.get("name") or "").strip(),
-            "date": _local_date(ev),
+            "date": local_date(ev),
             "category": category(ev),
             "players": ev.get("starting_player_count"),
             "store": (ev.get("store") or {}).get("name"),
