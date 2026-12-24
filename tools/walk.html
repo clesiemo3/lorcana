@@ -288,9 +288,9 @@ function parseCSV(text) {
 }
 function toDate(s) {
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return `${m[1]}-${m[2].padStart(2, 0)}-${m[3].padStart(2, 0)}`;
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  return m ? `${m[3]}-${m[1].padStart(2, 0)}-${m[2].padStart(2, 0)}` : null;
+  if (!m && (m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) m = [s, m[3], m[1], m[2]];
+  const date = m && `${m[1]}-${m[2].padStart(2, 0)}-${m[3].padStart(2, 0)}`;
+  return date && ms(date) === ms(date) && add(date, 0) === date ? date : null;  // a typo like 12/32 is no date
 }
 // A Link cell can hold several addresses, separated by spaces or commas. Anything that isn't a web address is skipped.
 const SITES = { "instagram.com": "See on Instagram", "youtube.com": "Watch on YouTube", "youtu.be": "Watch on YouTube", "twitch.tv": "Watch on Twitch", "tiktok.com": "Watch on TikTok" };
