@@ -50,6 +50,16 @@ OUT = ROOT / "_site"
 PRIVACY = ('<p class="privacy-note" style="margin:0;padding:20px 16px;text-align:center;font-size:.8rem;line-height:1.5;'
            'color:var(--muted,var(--text-secondary,inherit))">'
            "Visits are counted with Cloudflare Web Analytics, which doesn't use cookies.</p>\n")
+# Ravensburger's Fan Content policy requires this credit, word for word ("Fan content" in ../CLAUDE.md).
+# Added above the privacy note, unless the page's own footer already has it.
+CREDIT_URL = "https://cdn.ravensburger.com/lorcana/community-code-en"
+LINK = '<a href="{0}" target="_blank" rel="noopener" style="color:inherit">{0}</a>'
+CREDIT = ('<p class="fan-credit" style="margin:0 auto;max-width:760px;padding:20px 16px 0;text-align:center;font-size:.8rem;'
+          'line-height:1.5;overflow-wrap:anywhere;color:var(--muted,var(--text-secondary,inherit))">'
+          "This website uses trademarks and/or copyrights associated with Disney Lorcana TCG, used under Ravensburger’s "
+          f"Community Code Policy ({LINK.format(CREDIT_URL)}). We are expressly prohibited from charging you to use or "
+          "access this content. This website is not published, endorsed, or specifically approved by Disney or Ravensburger. "
+          f"For more information about Disney Lorcana TCG, visit {LINK.format('https://www.disneylorcana.com/en-US/')}.</p>\n")
 DRAFT_TAG = ' <span class="draft">Draft</span>'
 
 
@@ -85,10 +95,11 @@ def make(name: str, out: Path) -> Path:
     return importlib.import_module(f"{name}.build").build(out)
 
 
-def add_privacy_note(page: str) -> str:
-    """Put the privacy note at the end of the page's body (the last </body>, as scripts may contain one)."""
+def add_notes(page: str) -> str:
+    """Put the credit and privacy note at the end of the page's body (the last </body>, as scripts may contain one)."""
+    notes = PRIVACY if CREDIT_URL in page else CREDIT + PRIVACY
     head, end, tail = page.rpartition("</body>")
-    return head + PRIVACY + end + tail if end else page + PRIVACY
+    return head + notes + end + tail if end else page + notes
 
 
 def live_copy(name: str, manifest: dict, out: Path) -> Path | None:
@@ -142,8 +153,8 @@ def main() -> None:
             if name not in failed:
                 try:
                     page = make(name, out)
-                    for p in out.rglob("*.html"):  # a live copy already has the note
-                        p.write_text(add_privacy_note(p.read_text(encoding="utf-8")), encoding="utf-8")
+                    for p in out.rglob("*.html"):  # a live copy already has them
+                        p.write_text(add_notes(p.read_text(encoding="utf-8")), encoding="utf-8")
                 except (Exception, SystemExit) as e:  # the tools' own data checks raise SystemExit
                     if args.keep_live is None:
                         raise
@@ -190,7 +201,7 @@ def main() -> None:
         f"  </a>"
         for e in entries
     ) or '  <p class="muted">No tools published yet.</p>'
-    (OUT / "index.html").write_text(add_privacy_note(INDEX.replace("{{cards}}", cards)), encoding="utf-8")
+    (OUT / "index.html").write_text(add_notes(INDEX.replace("{{cards}}", cards)), encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
     (OUT / MANIFEST).write_text(json.dumps({"tools": files}, indent=1) + "\n", encoding="utf-8")
     if os.environ.get("GITHUB_OUTPUT"):

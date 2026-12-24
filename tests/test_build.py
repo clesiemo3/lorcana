@@ -8,6 +8,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -93,16 +94,30 @@ class BuildTest(unittest.TestCase):
             self.assertIn(str(error), log)
             self.assertEqual(self.failed, "failed=shop")
 
-    def test_every_page_has_one_privacy_note(self):
+    def test_every_page_has_one_credit_and_privacy_note(self):
         self.publish()
-        self.broken = {"shop": SystemExit("no prices")}  # a live copy brings its own note
+        self.broken = {"shop": SystemExit("no prices")}  # a live copy brings its own notes
         self.build("--keep-live")
         for name in ("index.html", "walk.html", "events/index.html", "shop/index.html"):
-            self.assertEqual(self.read(name).count('class="privacy-note"'), 1, name)
+            for note in ("fan-credit", "privacy-note"):
+                self.assertEqual(self.read(name).count(f'class="{note}"'), 1, f"{note} in {name}")
 
-    def test_the_privacy_note_goes_at_the_end_of_the_page(self):
-        page = site.add_privacy_note("<body><script>'</body>'</script>\n</body></html>")
-        self.assertEqual(page, "<body><script>'</body>'</script>\n" + site.PRIVACY + "</body></html>")
+    def test_the_notes_go_at_the_end_of_the_page(self):
+        page = site.add_notes("<body><script>'</body>'</script>\n</body></html>")
+        self.assertEqual(page, "<body><script>'</body>'</script>\n" + site.CREDIT + site.PRIVACY + "</body></html>")
+
+    def test_a_page_with_its_own_credit_gets_no_second_one(self):
+        page = f"<body><footer>{site.CREDIT_URL}</footer></body>"
+        self.assertEqual(site.add_notes(page), f"<body><footer>{site.CREDIT_URL}</footer>{site.PRIVACY}</body>")
+
+    def test_the_credit_is_word_for_word(self):
+        # From Ravensburger's Fan Content policy, with "This website" filled in. Don't reword it.
+        self.assertEqual(re.sub(r"<[^>]*>", "", site.CREDIT).strip(),
+                         "This website uses trademarks and/or copyrights associated with Disney Lorcana TCG, used under "
+                         "Ravensburger’s Community Code Policy (https://cdn.ravensburger.com/lorcana/community-code-en). "
+                         "We are expressly prohibited from charging you to use or access this content. This website is not "
+                         "published, endorsed, or specifically approved by Disney or Ravensburger. For more information "
+                         "about Disney Lorcana TCG, visit https://www.disneylorcana.com/en-US/.")
 
     def test_it_can_stay_broken_for_several_deploys(self):
         self.publish()

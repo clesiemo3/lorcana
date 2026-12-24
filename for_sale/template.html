@@ -155,6 +155,14 @@
   #zoom img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 120px); object-fit: contain; }
   #zoom .dlg-body { padding-top: 4px; }
 
+  /* Card images: whole, with a real card's round corners (3 mm on 63 x 88 mm). The image box has to
+     hug the card, so these are sized by height instead of being fitted inside a wider box. */
+  .item .thumb { flex: none; min-height: 0; }
+  .thumb img.card, .lines img.card, #zoom img.card { width: auto; max-width: 100%; margin: 0 auto; border-radius: 4.8% / 3.4%; }
+
+  /* Room to scroll the notes at the end of the page clear of the list bar. */
+  body:has(.cartbar:not([hidden])) { padding-bottom: 90px; }
+
   footer { margin-top: 40px; color: var(--muted); font-size: 0.82rem; }
 </style>
 </head>
@@ -245,6 +253,7 @@
   const money = (n) => new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
   }).format(n);
+  const imgClass = (i) => i.kind === "Card" ? "card" : "";
   const details = (i) => [i.printing, i.condition].filter(Boolean).join(", ");
 
   // ---- Cart: { itemId: qty }, kept in this browser only ----
@@ -323,7 +332,7 @@
     $("grid").replaceChildren(...shown.map((i) => {
       const thumb = i.image
         ? el("button", { type: "button", className: "thumb", ariaLabel: "Enlarge image of " + i.name },
-            el("img", { src: i.image, alt: "", loading: "lazy", decoding: "async" }))
+            el("img", { className: imgClass(i), src: i.image, alt: "", loading: "lazy", decoding: "async" }))
         : el("div", { className: "thumb noimg", textContent: "No image" });
       if (i.image) thumb.addEventListener("click", () => zoom(i));
 
@@ -379,7 +388,7 @@
     $("discount-amt").textContent = "−" + money(discountAmt());
     $("lines").replaceChildren(...cartLines().map(({ item, n }) =>
       el("li", {},
-        item.image ? el("img", { src: item.image, alt: "" }) : el("span"),
+        item.image ? el("img", { className: imgClass(item), src: item.image, alt: "" }) : el("span"),
         el("div", { className: "ln-name" }, item.name, el("small", { textContent: [details(item), money(item.price) + " each", atCost(item) ? "at cost" : ""].filter(Boolean).join(" · ") })),
         el("div", { className: "ln-right" }, el("span", { className: "ln-total", textContent: money(item.price * n) }), stepper(item.id)))));
     if (count === 0 && $("cart").open) $("cart").close();
@@ -422,6 +431,7 @@
     $("zoom-title").textContent = i.name;
     $("zoom-img").src = i.imageLarge || i.image;
     $("zoom-img").alt = i.name;
+    $("zoom-img").className = imgClass(i);
     $("zoom").showModal();
   }
 

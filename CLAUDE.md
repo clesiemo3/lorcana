@@ -12,6 +12,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
   which the user is getting feedback on).
 - Generated tools: `for_sale/`, `events_calendar/`, `rov_roster/`, `events/` (Events hub),
   `worlds_hub/` (Worlds 2026, finished; `data.json` is final).
+- `scripts/build.py` adds Ravensburger's required credit and the privacy note to the end of every page, so new tools get both
+  automatically. A page that already has the credit (RoV roster) doesn't get a second one.
 - `promo/`: promo images. Use only real cards and no real player names in simulated content.
 
 ## Commands

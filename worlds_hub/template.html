@@ -153,8 +153,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .curve .bar { width: 100%; max-width: 34px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; opacity: .85; }
 .curve .n { color: var(--text); font-weight: 600; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
-.cardimg { position: relative; border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 6px; }
-.cardimg img { width: 100%; aspect-ratio: 734/1024; display: block; border-radius: 6px; background: var(--surface-2); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.cardimg { position: relative; border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 4.8% / 3.4%; }
+/* Card images: whole, with a real card's round corners (3 mm on 63 x 88 mm). */
+.cardimg img { width: 100%; aspect-ratio: 734/1024; display: block; border-radius: 4.8% / 3.4%; background: var(--surface-2); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .cardimg .q { position: absolute; top: 6px; right: 6px; background: rgba(15,10,25,.85); color: #fff; font-weight: 700; font-size: .8rem; border-radius: 6px; padding: 1px 6px; }
 .cardimg .q2 { position: absolute; bottom: 6px; left: 6px; right: 6px; background: rgba(15,10,25,.8); color: #fff; font-size: .72rem; border-radius: 6px; padding: 2px 6px; text-align: center; }
 .cardimg:hover img { outline: 2px solid var(--accent); }
@@ -247,7 +248,7 @@ dialog#lb { border: 0; padding: 0; background: transparent; max-width: min(860px
 dialog#lb::backdrop { background: rgba(8,5,15,.72); }
 .lbx { background: var(--surface); border-radius: 16px; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; padding: 16px; position: relative; max-height: 92vh; overflow: auto; }
 @media (max-width: 640px) { .lbx { grid-template-columns: minmax(0, 1fr); } .lbx img { max-width: 300px; margin: 0 auto; } }
-.lbx img { width: 100%; border-radius: 12px; display: block; aspect-ratio: 734/1024; background: var(--surface-2); }
+.lbx img { width: 100%; border-radius: 4.8% / 3.4%; display: block; aspect-ratio: 734/1024; background: var(--surface-2); }
 .lbx h3 { margin: 0; font-size: 1.25rem; }
 .lbx .ver { color: var(--muted); margin-bottom: 8px; }
 .lbx .txt { white-space: pre-line; font-size: .9rem; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
