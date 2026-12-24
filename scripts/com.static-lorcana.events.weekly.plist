@@ -8,7 +8,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>__REPO__/scripts/run-job.sh</string>
+    <string>__REPO__/../skills/pi/scripts/run-job.sh</string>
     <string>static-lorcana-events</string>
     <string>--check</string><string>claude</string>
     <string>--check</string><string>net:https://lorcanaplayer.com/</string>

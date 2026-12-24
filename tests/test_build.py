@@ -93,6 +93,17 @@ class BuildTest(unittest.TestCase):
             self.assertIn(str(error), log)
             self.assertEqual(self.failed, "failed=shop")
 
+    def test_every_page_has_one_privacy_note(self):
+        self.publish()
+        self.broken = {"shop": SystemExit("no prices")}  # a live copy brings its own note
+        self.build("--keep-live")
+        for name in ("index.html", "walk.html", "events/index.html", "shop/index.html"):
+            self.assertEqual(self.read(name).count('class="privacy-note"'), 1, name)
+
+    def test_the_privacy_note_goes_at_the_end_of_the_page(self):
+        page = site.add_privacy_note("<body><script>'</body>'</script>\n</body></html>")
+        self.assertEqual(page, "<body><script>'</body>'</script>\n" + site.PRIVACY + "</body></html>")
+
     def test_it_can_stay_broken_for_several_deploys(self):
         self.publish()
         first = json.loads((self.live / "site-manifest.json").read_text())["tools"]["shop"]

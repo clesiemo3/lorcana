@@ -46,6 +46,10 @@ BEACON = re.compile(rb'<script [^>]*src="https://static\.cloudflareinsights\.com
 TOOLS = ROOT / "tools"
 DRAFTS = ROOT / "draft_tools"
 OUT = ROOT / "_site"
+# Added to the bottom of every page. Colors come from the page's own variables, whichever it has.
+PRIVACY = ('<p class="privacy-note" style="margin:0;padding:20px 16px;text-align:center;font-size:.8rem;line-height:1.5;'
+           'color:var(--muted,var(--text-secondary,inherit))">'
+           "Visits are counted with Cloudflare Web Analytics, which doesn't use cookies.</p>\n")
 DRAFT_TAG = ' <span class="draft">Draft</span>'
 
 
@@ -79,6 +83,12 @@ def make(name: str, out: Path) -> Path:
         if (folder / f"{name}.html").exists():
             return Path(shutil.copy2(folder / f"{name}.html", out))
     return importlib.import_module(f"{name}.build").build(out)
+
+
+def add_privacy_note(page: str) -> str:
+    """Put the privacy note at the end of the page's body (the last </body>, as scripts may contain one)."""
+    head, end, tail = page.rpartition("</body>")
+    return head + PRIVACY + end + tail if end else page + PRIVACY
 
 
 def live_copy(name: str, manifest: dict, out: Path) -> Path | None:
@@ -132,6 +142,8 @@ def main() -> None:
             if name not in failed:
                 try:
                     page = make(name, out)
+                    for p in out.rglob("*.html"):  # a live copy already has the note
+                        p.write_text(add_privacy_note(p.read_text(encoding="utf-8")), encoding="utf-8")
                 except (Exception, SystemExit) as e:  # the tools' own data checks raise SystemExit
                     if args.keep_live is None:
                         raise
@@ -178,7 +190,7 @@ def main() -> None:
         f"  </a>"
         for e in entries
     ) or '  <p class="muted">No tools published yet.</p>'
-    (OUT / "index.html").write_text(INDEX.replace("{{cards}}", cards), encoding="utf-8")
+    (OUT / "index.html").write_text(add_privacy_note(INDEX.replace("{{cards}}", cards)), encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
     (OUT / MANIFEST).write_text(json.dumps({"tools": files}, indent=1) + "\n", encoding="utf-8")
     if os.environ.get("GITHUB_OUTPUT"):
