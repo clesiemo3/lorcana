@@ -10,7 +10,7 @@
 (() => {
 const SIDE = JSON.parse(document.getElementById('side-data').textContent);
 const SLUG = SIDE.slug;
-const EV = Object.fromEntries(SIDE.side.map(e => [e.id, e]));
+const EV = Object.assign(Object.create(null), Object.fromEntries(SIDE.side.map(e => [e.id, e])));
 const DAYS = ['fri', 'sat', 'sun'];
 const DAY_LABEL = Object.fromEntries(DAYS.map(d => [d, new Date(SIDE.dates[d] + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })]));
 const DAY_SHORT = { fri: 'Fri', sat: 'Sat', sun: 'Sun', od: 'On demand' };
@@ -28,7 +28,7 @@ const hrs = h => { const m = Math.round(h * 60); return m < 60 ? `${m}m` : `${Ma
 // ---- state ------------------------------------------------------------------
 const blank = () => ({ p: 50, sc: 'n', badge: BADGES[0]?.id || '', items: [], cart: [] });
 const WALL = SIDE.prize || [];
-const PRIZE = Object.fromEntries(WALL.map(x => [x.id, x]));
+const PRIZE = Object.assign(Object.create(null), Object.fromEntries(WALL.map(x => [x.id, x])));
 let st = blank();
 
 // Share code: base64url of a compact JSON array. Items are arrays with
@@ -55,7 +55,7 @@ function decode(code) {
       p: Math.max(0, Math.min(100, +p || 0)), sc: sc === 'y' ? 'y' : 'n', badge: BADGES.some(b => b.id === badge) ? badge : '',
       items: items.filter(a => a[0] === 'c' || EV[a[0]]).map(a => ({
         id: a[0], w: a[1] === '' || a[1] == null ? null : +a[1], when: ['a', 'y', 'n'].includes(a[2]) ? a[2] : 'a',
-        day: a[3] || '', t: a[4] || '', n: Math.max(1, +a[5] || 1), pl: a[6] == null ? -1 : +a[6],
+        day: DAYS.includes(a[3]) ? a[3] : '', t: /^\d\d:\d\d$/.test(a[4]) ? a[4] : '', n: Math.max(1, +a[5] || 1), pl: a[6] == null ? -1 : +a[6],
         ...(a[0] === 'c' ? { name: String(a[7] || 'Custom'), hours: +a[8] || 0, cost: +a[9] || 0, tix: +a[10] || 0 } : { m: +a[7] || null }),
       })),
       cart: cart.filter(c => c[0] === 'c' || PRIZE[c[0]]).map(c => ({ id: c[0], q: Math.max(1, +c[1] || 1),
@@ -175,7 +175,7 @@ function plan(sc) {
 
 (() => {  // first load: the URL wins, then this browser's last plan
   const h = new URLSearchParams(location.hash.slice(1)).get('s');
-  if (h) return fromHash(h);
+  if (h) { fromHash(h); if (lastCode) return; }  // a link cut short falls back to the saved plan
   try { const s = decode(localStorage.getItem(KEY) || ''); if (s) return void (st = s); } catch {}
   setBadge(st.badge);  // a new plan starts with the default badge's main event
 })();
