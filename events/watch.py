@@ -268,8 +268,21 @@ def publish(ev: dict, news: list[str], before: dict[Path, str]) -> None:
 
 
 def save(state: dict) -> None:
+    """Written next to the real file, then swapped in: a power cut can't leave half a file."""
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(state, ensure_ascii=False))
+    tmp = STATE.with_name(STATE.name + ".tmp")
+    tmp.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, STATE)
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except ValueError as e:  # starting over beats never checking again
+        print(f"{STATE} is unreadable ({e}); starting over.", file=sys.stderr)
+        return {}
 
 
 def rebasing() -> bool:
@@ -301,7 +314,7 @@ def try_email(message: str) -> bool:
 
 def job() -> int:
     now = datetime.now(timezone.utc)
-    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    state = load_state()
     due = []
     for ev in load_events():
         gap = every(ev, now) if ev.get("watch") else None

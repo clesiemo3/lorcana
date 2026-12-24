@@ -245,5 +245,24 @@ class PagesTest(JobTest):
         self.assertIn("+Badges on sale", self.news())
 
 
+class StateTest(JobTest):
+    def test_a_damaged_memory_file_does_not_stop_the_checks(self):
+        self.state.parent.mkdir()
+        self.state.write_text('{"dlc-test": {"la')  # the power went while it was being written
+        self.assertEqual(self.job(), 0)
+        self.assertIn("last", self.saved()["dlc-test"])
+
+    def test_a_failure_while_saving_keeps_the_old_file(self):
+        watch.save({"dirty": 1})
+
+        def half(path, text, **_):
+            with open(path, "w") as f:
+                f.write(text[:5])
+            raise OSError("disk full")
+        with mock.patch.object(Path, "write_text", half), self.assertRaises(OSError):
+            watch.save({"dirty": 2})
+        self.assertEqual(self.saved(), {"dirty": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
