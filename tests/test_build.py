@@ -163,6 +163,17 @@ class BuildTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "no prices"):
             self.build()
 
+    def test_drafts_are_only_built_when_asked_for(self):
+        (self.root / "drafts" / "secret.html").write_text(page("Secret", "draft"))
+        for args in ([], ["--keep-live"], ["--keep-live", "secret"]):
+            self.build(*args)
+            self.assertFalse((self.root / "_site" / "secret.html").exists(), args)
+            self.assertNotIn("Secret", self.read("index.html") + self.read("site-manifest.json"))
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            self.build("--only", "secret")
+        self.build("--drafts")
+        self.assertIn('class="draft"', self.read("index.html"))
+
     def test_only_ignores_the_other_tools(self):
         self.broken = {"shop": SystemExit("no prices")}
         self.build("--only", "events")

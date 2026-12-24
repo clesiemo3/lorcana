@@ -52,11 +52,13 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
-      # Events hub and "Can I still make it?" tests (offline, a few seconds). They come before update.py, which writes to
+      # Events hub, Ticket planner, "Can I still make it?" and walk tests (offline, a few seconds). They come before update.py, which writes to
       # events/data/, so they always check the committed results. If they fail, that tool stays as it is.
       - run: uv run python3 -m unittest tests/test_events_update.py || echo events >> "$FAILED"
       - run: node --test tests/model.test.mjs || echo events >> "$FAILED"
+      - run: node --test tests/planner.test.mjs || echo events >> "$FAILED"
       - run: node --test tests/still-in.test.mjs || echo still-in >> "$FAILED"
+      - run: node --test tests/walk.test.mjs || echo walk >> "$FAILED"
       # build.py's own tests do stop the deploy: every tool goes through it.
       - run: uv run python3 -m unittest tests/test_build.py
       - run: uv run python3 worlds_hub/update.py --if-live || echo worlds_hub >> "$FAILED"

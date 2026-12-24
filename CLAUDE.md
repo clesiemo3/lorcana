@@ -19,8 +19,8 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 ## Commands
 - Build: `uv run python3 scripts/build.py` (`--drafts` to include drafts). Output `_site/`.
 - Preview: `.claude/launch.json` → `scripts/preview.py`, which serves `/lorcana/` with `.html` optional, like Pages.
-- Test (Events hub and `still-in`, offline, a few seconds): `uv run python3 -m unittest discover tests` and
-  `node --test tests/model.test.mjs tests/still-in.test.mjs`. The deploy runs both first.
+- Test (Events hub, event checker, Ticket planner, `still-in` and walk; offline, a few seconds): `uv run python3 -m unittest discover tests`
+  and `node --test tests/*.test.mjs`. The deploy runs them first, except `test_watch.py`, which no page depends on.
   The other tools have no tests; the build's own data checks are their gate. Build clean before pushing.
 - One broken tool doesn't block the site: if its tests, update or build fail in the deploy, `build.py --keep-live`
   publishes its live copy again (found and checked through `/lorcana/site-manifest.json`), the rest go out, and the
