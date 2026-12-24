@@ -178,20 +178,23 @@ def check_playhub(client: Client, ev: dict, apply: bool) -> tuple[list[str], lis
         new[name] = hits[0]["id"]
         news.append(f"{name}: {hits[0]['name']} ({hits[0]['id']})")
     print(f"{ev['name']}: {len(found)} events on Play Hub")
-    if new and apply:
-        text = link_divisions(CONFIG.read_text(encoding="utf-8"), ev, new)
-        tomllib.loads(text)
-        CONFIG.write_text(text, encoding="utf-8")
+    edits: dict[Path, str] = {}  # written together at the end, so an error can't leave half of them behind
+    if new:
+        edits[CONFIG] = link_divisions(CONFIG.read_text(encoding="utf-8"), ev, new)
+        tomllib.loads(edits[CONFIG])
     if ev.get("side"):
         path = HERE / ev["side"]
         text = path.read_text(encoding="utf-8")
         links = match_sides(tomllib.loads(text)["side"], found, ZoneInfo(ev["timezone"]))
         news += [f"{k}: {e['name']} ({e['id']})" for k, e in links.items()]
-        if links and apply:
+        if links:
             text = link_sides(text, links)
             got = {s["id"]: s.get("playhub") for s in tomllib.loads(text)["side"]}
             if any(got[k] != event_url(e["id"]) for k, e in links.items()):
                 raise ValueError(f"{path.name}: links didn't land on the right entries")
+            edits[path] = text
+    if apply:
+        for path, text in edits.items():
             path.write_text(text, encoding="utf-8")
     return news, unsure
 
