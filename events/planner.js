@@ -742,6 +742,7 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .planner .pl-cart + .card input[type=number] { width: 90px; min-width: 0; }
 @media (max-width: 600px) { .planner .pl-nums { width: 100%; justify-content: space-between; }
   /* iOS zooms into smaller ones and stays zoomed */
-  .planner input:not([type=checkbox]):not([type=range]), .planner select { font-size: 16px !important; } }
+  .planner input:not([type=checkbox]):not([type=range]), .planner select { font-size: 16px !important; }
+  .planner .pl-f { max-width: 100%; } .planner .pl-f select { min-width: 0; } }
 ` }));
 })();
