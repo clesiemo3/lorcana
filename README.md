@@ -32,6 +32,9 @@ To include drafts in a local build (marked "Draft" on the index):
 python3 scripts/build.py --drafts
 ```
 
+A tool that fails stops a local build. In the deploy, that tool keeps its last
+published copy, the others go out as usual, and the run is marked as failed.
+
 ```bash
 python3 scripts/preview.py  # http://localhost:8765/lorcana/
 ```

@@ -18,8 +18,12 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - Build: `uv run python3 scripts/build.py` (`--drafts` to include drafts). Output `_site/`.
 - Preview: `.claude/launch.json` → `scripts/preview.py`, which serves `/lorcana/` with `.html` optional, like Pages.
 - Test (Events hub and `still-in`, offline, a few seconds): `uv run python3 -m unittest discover tests` and
-  `node --test tests/model.test.mjs tests/still-in.test.mjs`. The deploy runs both first and stops if one fails.
+  `node --test tests/model.test.mjs tests/still-in.test.mjs`. The deploy runs both first.
   The other tools have no tests; the build's own data checks are their gate. Build clean before pushing.
+- One broken tool doesn't block the site: if its tests, update or build fail in the deploy, `build.py --keep-live`
+  publishes its live copy again (found and checked through `/lorcana/site-manifest.json`), the rest go out, and the
+  run ends red in the `broken-tools` job. So a red run may still have deployed: look at which job failed. A local build
+  still stops at the first failure.
 
 ## Skills
 - `/add-event` (`.claude/skills/add-event/`): add a DLC/CCQ/store event to the Events hub,

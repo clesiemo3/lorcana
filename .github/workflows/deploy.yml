@@ -8,6 +8,10 @@ name: Deploy site
 # update.py --if-live does nothing outside the event. While a CCQ or DLC on
 # the Events hub is live, events-refresh.yml starts this workflow every 10
 # minutes, and events/update.py --ci refreshes that event's results.
+#
+# One broken tool doesn't hold back the rest: if its tests, update or build
+# fail, build.py --keep-live publishes the copy that's on the site now, and the
+# last job turns the run red so GitHub emails about it.
 
 on:
   push:
@@ -31,6 +35,10 @@ jobs:
   # In one job, the deploy step sometimes couldn't find the artifact yet.
   build:
     runs-on: ubuntu-latest
+    outputs:
+      failed: ${{ steps.site.outputs.failed }}
+    env:
+      FAILED: /tmp/failed-tools  # names of tools whose tests or update failed, for build.py
     steps:
       - uses: actions/checkout@v7
       # lorcana-common is a private repo: a read-only deploy key (secret LORCANA_COMMON_DEPLOY_KEY,
@@ -45,13 +53,17 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
       # Events hub and "Can I still make it?" tests (offline, a few seconds). They come before update.py, which writes to
-      # events/data/, so they always check the committed results. If they fail, the site stays as it is.
-      - run: uv run python3 -m unittest discover tests
-      - run: node --test tests/model.test.mjs tests/still-in.test.mjs
-      - run: uv run python3 worlds_hub/update.py --if-live
+      # events/data/, so they always check the committed results. If they fail, that tool stays as it is.
+      - run: uv run python3 -m unittest tests/test_events_update.py || echo events >> "$FAILED"
+      - run: node --test tests/model.test.mjs || echo events >> "$FAILED"
+      - run: node --test tests/still-in.test.mjs || echo still-in >> "$FAILED"
+      # build.py's own tests do stop the deploy: every tool goes through it.
+      - run: uv run python3 -m unittest tests/test_build.py
+      - run: uv run python3 worlds_hub/update.py --if-live || echo worlds_hub >> "$FAILED"
       # Events hub: refreshes live events from Play Hub, keeps the rest as published.
-      - run: uv run python3 events/update.py --ci
-      - run: uv run python3 scripts/build.py
+      - run: uv run python3 events/update.py --ci || echo events >> "$FAILED"
+      - id: site
+        run: uv run python3 scripts/build.py --keep-live $(cat "$FAILED" 2>/dev/null)
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -65,3 +77,15 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # The site is out by now; this only makes a broken tool visible.
+  broken-tools:
+    needs: [build, deploy]
+    if: needs.build.outputs.failed != ''
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ needs.build.outputs.failed }}
+        run: |
+          echo "::error::These tools failed and kept their last published copy: $FAILED. The build job says why."
+          exit 1

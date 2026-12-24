@@ -1,6 +1,6 @@
 #!/bin/bash
 # Weekly: research Lorcana events with Claude Code, update the calendar's
-# events.json, check the site still builds, then commit and push so GitHub
+# events.json, check the calendar still builds, then commit and push so GitHub
 # Pages deploys it. Set NO_PUSH=1 to commit without pushing.
 set -euo pipefail
 
@@ -36,8 +36,9 @@ SUMMARY="$(mktemp)"
 trap 'rm -f "$SUMMARY"' EXIT
 uv run python3 events_calendar/update.py | tee "$SUMMARY"
 
-# Make sure the whole site (not just the calendar) still builds before publishing.
-uv run python3 scripts/build.py >/dev/null
+# Make sure the calendar still builds before publishing. Another tool's trouble
+# (say, no TCGplayer prices) shouldn't hold it back.
+uv run python3 scripts/build.py --only events_calendar >/dev/null
 
 git add events_calendar/events.json
 if git diff --cached --quiet; then

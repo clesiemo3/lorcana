@@ -10,25 +10,37 @@ include them in a local build for previewing; CI never does.
 Some tools are generated from data instead (see GENERATORS): each has a
 build(out_dir) function that writes its page and returns the path.
 
-    python3 scripts/build.py [--drafts]
+A tool that fails stops a local build, so problems show up before a push. The
+deploy passes --keep-live instead: a tool that fails keeps the copy that's on the
+live site now, and the rest still go out. Names after --keep-live are tools whose
+tests or update already failed. site-manifest.json lists every tool's files and
+their hashes, which is how the next build finds and checks that live copy.
+
+    python3 scripts/build.py [--drafts] [--only TOOL] [--keep-live [TOOL ...]]
 """
 
+import argparse
+import hashlib
 import html
+import importlib
+import json
+import os
 import re
 import shutil
 import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from events import build as events_hub  # noqa: E402
-from events_calendar import build as events_calendar  # noqa: E402
-from for_sale import build as for_sale  # noqa: E402
-from rov_roster import build as rov_roster  # noqa: E402
-from worlds_hub import build as worlds_hub  # noqa: E402
-
-GENERATORS = [events_calendar, events_hub, for_sale, rov_roster, worlds_hub]
+# Folders with a build.py. Each is imported only when it builds, so a broken one can't stop the others.
+GENERATORS = ["events", "events_calendar", "for_sale", "rov_roster", "worlds_hub"]
+LIVE = "https://clesiemo3.com/lorcana/"
+MANIFEST = "site-manifest.json"
 TOOLS = ROOT / "tools"
 DRAFTS = ROOT / "draft_tools"
 OUT = ROOT / "_site"
@@ -45,24 +57,107 @@ def title(page: str) -> str:
     return html.unescape(m.group(1).strip()) if m else ""
 
 
+def download(name: str) -> bytes:
+    """A file from the live site, past its cache."""
+    req = urllib.request.Request(f"{LIVE}{urllib.parse.quote(name)}?t={time.time_ns()}",
+                                 headers={"User-Agent": "Mozilla/5.0 (compatible; static-lorcana build)"})
+    for wait in (2, 5, None):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as res:
+                return res.read()
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def make(name: str, out: Path) -> Path:
+    """Build one tool into `out` and return its page."""
+    for folder in (TOOLS, DRAFTS):
+        if (folder / f"{name}.html").exists():
+            return Path(shutil.copy2(folder / f"{name}.html", out))
+    return importlib.import_module(f"{name}.build").build(out)
+
+
+def live_copy(name: str, manifest: dict, out: Path) -> Path | None:
+    """Fetch the published copy of a tool into `out`. None if it was never published."""
+    entry = manifest["tools"].get(name)
+    if not entry:
+        return None
+    for file, digest in entry["files"].items():
+        data = download(file)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise RuntimeError(f"the live copy of {file} doesn't match {MANIFEST}")
+        path = out / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return out / entry["page"]
+
+
+def problem(name: str, what: str) -> None:
+    print(f"{'::error title=' + name + '::' if os.environ.get('GITHUB_ACTIONS') else 'PROBLEM: ' + name + ': '}"
+          + what.replace("\n", " "), flush=True)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--drafts", action="store_true", help="include draft_tools/")
+    parser.add_argument("--only", metavar="TOOL", help="build just this tool, as a check")
+    parser.add_argument("--keep-live", nargs="*", metavar="TOOL",
+                        help="keep the live copy of tools that fail, and of the ones named here")
+    args = parser.parse_args()
+
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir()
 
-    sources = [(p, False) for p in sorted(TOOLS.glob("*.html"))]
-    if "--drafts" in sys.argv[1:]:
-        sources += [(p, True) for p in sorted(DRAFTS.glob("*.html"))]
-    for path, _ in sources:
-        shutil.copy2(path, OUT / path.name)
-    # Generated tools build their page from data, straight into _site/.
-    sources += [(gen.build(OUT), False) for gen in GENERATORS]
+    drafts = {p.stem for p in DRAFTS.glob("*.html")} if args.drafts else set()
+    names = sorted({p.stem for p in TOOLS.glob("*.html")} | drafts | set(GENERATORS))
+    if args.only:
+        if args.only not in names:
+            parser.error(f"no tool called {args.only} (have {', '.join(names)})")
+        names = [args.only]
+
+    sources, files, live = [], {}, None
+    failed = dict.fromkeys(args.keep_live or [], "its tests or update failed")
+    for name in sorted(set(failed) - set(names)):  # a draft's tests: nothing published depends on them
+        problem(name, failed[name])
+    for name in names:
+        # Each tool builds in its own folder, so one that fails halfway leaves nothing behind.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            page = None
+            if name not in failed:
+                try:
+                    page = make(name, out)
+                except (Exception, SystemExit) as e:  # the tools' own data checks raise SystemExit
+                    if args.keep_live is None:
+                        raise
+                    failed[name] = f"{type(e).__name__}: {e}"
+            if name in failed:
+                shutil.rmtree(out)
+                out.mkdir()
+                # If the live copy can't be had either, stop: the site stays as it is.
+                live = live or json.loads(download(MANIFEST))
+                page = live_copy(name, live, out)
+                problem(name, f"{failed[name]}. " + ("Kept the live copy." if page else "Left out: it was never published."))
+                if not page:
+                    continue
+            made = sorted(p for p in out.rglob("*") if p.is_file())
+            for p in made:
+                rel = p.relative_to(out).as_posix()
+                if (OUT / rel).exists():
+                    raise SystemExit(f"{name} and another tool both write {rel}")
+            files[name] = {"page": page.relative_to(out).as_posix(),
+                           "files": {p.relative_to(out).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in made}}
+            shutil.copytree(out, OUT, dirs_exist_ok=True)
+            sources.append((OUT / page.relative_to(out), name in drafts))
 
     entries = []
     # A generated tool may live in its own folder (events/index.html).
     # Links leave out .html, which GitHub Pages serves fine.
     def href(p: Path) -> str:
-        rel = p.relative_to(OUT).as_posix() if p.is_relative_to(OUT) else p.name
+        rel = p.relative_to(OUT).as_posix()
         return rel.removesuffix("index.html").removesuffix(".html")
 
     for path, draft in sorted(sources, key=lambda s: href(s[0])):
@@ -83,7 +178,11 @@ def main() -> None:
     ) or '  <p class="muted">No tools published yet.</p>'
     (OUT / "index.html").write_text(INDEX.replace("{{cards}}", cards), encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
-    print(f"Built {len(entries)} tool(s) into {OUT.relative_to(ROOT)}/")
+    (OUT / MANIFEST).write_text(json.dumps({"tools": files}, indent=1) + "\n", encoding="utf-8")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+            f.write(f"failed={' '.join(sorted(failed))}\n")
+    print(f"Built {len(entries)} tool(s) into {OUT.relative_to(ROOT)}/" + (f"; failed: {', '.join(sorted(failed))}" if failed else ""))
 
 
 INDEX = """<!doctype html>
