@@ -97,3 +97,8 @@ test('nonsense in a link is left out', () => {
   assert.deepEqual(p.items(), ['o1']);
   assert.doesNotMatch(p.view(), /NaN|undefined|\[native code\]/);
 });
+test('adding an event twice keeps one', () => {
+  const p = open();
+  p.add('s1'); p.add('s1'); p.add('o1'); p.add('o1');
+  assert.deepEqual(p.items(), ['m1', 's1', 'o1', 'o1']);  // On Demand can be played again
+});

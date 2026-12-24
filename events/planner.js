@@ -588,6 +588,7 @@ function addEvent(id, m) {
     setMain(id); changed();
     return say(`${had && had.id !== id ? `Switched from ${EV[had.id].name} to` : 'Added'} ${e.name}${badgeOf() ? ` (${badgeOf().name.toLowerCase()})` : ''}.`);
   }
+  if (e.day !== 'od' && st.items.some(it => it.id === id)) return say(`${e.name} is already in your plan.`);
   const it = { id, w: null, when: 'a', day: '', t: '', n: 1, pl: -1, m: m || null };
   if (e.day === 'od') {
     // The first day it would fit, starting from Friday, at that day's opening.
