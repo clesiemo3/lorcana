@@ -315,5 +315,12 @@ class ReplacedTest(JobTest):
         self.assertEqual(self.event()["divisions"], [{"id": 31, "name": "Main Event 1"}])  # a person decides
 
 
+class BuildTest(JobTest):
+    def test_only_the_events_pages_have_to_build(self):
+        self.found = [hub(11, "DLC Test: Main Event 1")]
+        self.job()
+        self.assertIn((sys.executable, "scripts/build.py", "--only", "events"), self.commands)
+
+
 if __name__ == "__main__":
     unittest.main()

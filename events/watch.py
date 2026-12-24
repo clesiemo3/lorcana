@@ -265,7 +265,8 @@ def publish(ev: dict, news: list[str], before: dict[Path, str]) -> None:
     """Build, commit and push the edits. If the build or commit fails, put the files back."""
     files = [str(p.relative_to(ROOT)) for p, text in before.items() if p.read_text(encoding="utf-8") != text]
     try:
-        run(sys.executable, "scripts/build.py", timeout=300)
+        # Only the events pages: a shop price outage mustn't hold up links, and the deploy checks the rest.
+        run(sys.executable, "scripts/build.py", "--only", "events", timeout=300)
         run("git", "commit", "--quiet", "-m", f"{ev['name']}: add {len(news)} Play Hub link{'s' * (len(news) != 1)}",
             "-m", "\n".join(f"- {n}" for n in news), "--", *files)
     except Exception:
