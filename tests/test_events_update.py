@@ -8,6 +8,7 @@ after every step, the way the deploy does every 10 minutes during an event.
 """
 
 import copy
+import io
 import json
 import socket
 import sys
@@ -290,7 +291,7 @@ class Refreshing(unittest.TestCase):
         wrote = {}
         with mock.patch.object(update, "load_events", return_value=[ev]), \
                 mock.patch.object(update, "Client", return_value=hub), \
-                mock.patch.object(update, "newest", lambda slug: copy.deepcopy(published.get(slug))), \
+                mock.patch.object(update, "newest", lambda slug, strict: copy.deepcopy(published.get(slug))), \
                 mock.patch.object(update, "write", lambda d: wrote.update({d["slug"]: as_saved(d)})), \
                 mock.patch.object(update, "print", quiet, create=True), \
                 mock.patch.object(sys, "argv", ["update.py", "--ci"]):
@@ -347,6 +348,30 @@ class Refreshing(unittest.TestCase):
         self.assertFalse(update.is_live(ev, done, start))
         self.assertFalse(update.is_live(ev, done, start, {"done": True}))
         self.assertTrue(update.is_live(ev, done, start, {"done": False}))  # side events run on
+
+
+class PublishedCopy(unittest.TestCase):
+    """A deploy starts from the published results, which can be newer than the committed ones."""
+
+    def ci(self, answer):
+        ev = {"slug": "x", "name": "X", "kind": "ccq", "divisions": [{"id": 1, "name": "Main event"}],
+              "start": "2026-01-01T00:00:00+00:00", "end": "2026-01-02T00:00:00+00:00"}
+        committed = {"slug": "x", "updated": "2026-01-01T00:00:00+00:00", "status": "live", "divisions": [{"id": 1}]}
+        wrote = []
+        with mock.patch.object(update, "load_events", return_value=[ev]), mock.patch.object(update, "Client"), \
+                mock.patch.object(update, "read", return_value=committed), mock.patch.object(update, "write", wrote.append), \
+                mock.patch.object(update.time, "sleep", quiet, create=True), \
+                mock.patch.object(update.urllib.request, "urlopen", side_effect=answer), \
+                mock.patch.object(sys, "argv", ["update.py", "--ci"]):
+            update.main()
+        return wrote
+
+    def test_old_committed_results_never_replace_published_ones_we_could_not_read(self):
+        with self.assertRaises(OSError):  # the events pages then keep their live copy
+            self.ci(OSError("timed out"))
+
+    def test_an_event_that_was_never_published_uses_the_committed_copy(self):
+        self.assertEqual(len(self.ci(update.urllib.error.HTTPError("u", 404, "no", {}, io.BytesIO()))), 1)
 
 
 class Stamp(unittest.TestCase):

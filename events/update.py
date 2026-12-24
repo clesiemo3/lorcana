@@ -27,7 +27,9 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 import tomllib
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -351,21 +353,27 @@ def read(slug: str) -> dict | None:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
-def download(slug: str) -> dict | None:
-    """The published copy of an event's data, if the site has one."""
+def download(slug: str, strict: bool = False) -> dict | None:
+    """The published copy of an event's data, if the site has one. With `strict`, a copy that
+    can't be fetched is an error, not the same as there being none (404)."""
     url = f"{PUBLISHED}{slug}-data.json?t={int(datetime.now().timestamp())}"
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "static-lorcana events"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            return json.load(resp)
-    except Exception:
-        return None
+    for wait in (2, 5, None):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "static-lorcana events"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return json.load(resp)
+        except Exception as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code == 404 or not strict:
+                return None
+            if wait is None:
+                raise
+            time.sleep(wait)
 
 
-def newest(slug: str) -> dict | None:
+def newest(slug: str, strict: bool = False) -> dict | None:
     """The newer of the local and the published data: during an event the
     site has fresher results than the repo, and afterwards a commit may."""
-    copies = [d for d in (read(slug), download(slug)) if d]
+    copies = [d for d in (read(slug), download(slug, strict)) if d]
     return max(copies, key=lambda d: d.get("updated", "")) if copies else None
 
 
@@ -390,10 +398,12 @@ def main() -> None:
     client = Client()
     if "--ci" in args:
         for ev in events:
-            data = newest(ev["slug"])
+            # Strict: publishing the repo's older copy because the site didn't answer would undo results that
+            # were never committed. Failing here keeps the live pages instead (build.py --keep-live).
+            data = newest(ev["slug"], strict=True)
             ids = [d["id"] for d in (data or {}).get("divisions", [])]
             changed = data is not None and set(ids) != {d["id"] for d in ev["divisions"]} - set(data.get("missing", []))
-            side = newest(f"{ev['slug']}-side") if has_side(ev) else None
+            side = newest(f"{ev['slug']}-side", strict=True) if has_side(ev) else None
             refresh = is_live(ev, data, now, side) or is_soon(ev, now)
             if has_side(ev) and (side is None or refresh):
                 fresh = fetch_side(client, ev, side, log)
