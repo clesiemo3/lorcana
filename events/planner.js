@@ -740,6 +740,8 @@ document.head.append(Object.assign(document.createElement('style'), { textConten
 .planner .pl-step b { min-width: 1.2em; text-align: center; }
 .planner .pl-cart + .card input { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; width: 100%; min-width: 120px; }
 .planner .pl-cart + .card input[type=number] { width: 90px; min-width: 0; }
-@media (max-width: 600px) { .planner .pl-nums { width: 100%; justify-content: space-between; } }
+@media (max-width: 600px) { .planner .pl-nums { width: 100%; justify-content: space-between; }
+  /* iOS zooms into smaller ones and stays zoomed */
+  .planner input:not([type=checkbox]):not([type=range]), .planner select { font-size: 16px !important; } }
 ` }));
 })();
