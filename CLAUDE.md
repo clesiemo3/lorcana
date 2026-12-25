@@ -33,71 +33,20 @@ Public only; team-only pages go to `rov.jcm3.dev` instead. Every push to `main` 
 - `/deploy`: commit, push, watch the Pages run, check the live page.
 
 ## Events hub
-- `events/events.toml` lists events; `uv run python3 events/add.py <url>... --stream <url>`,
-  then `uv run python3 events/update.py <slug>` and commit `events/data/`.
-- While an event is live, `.github/workflows/events-refresh.yml` starts the deploy every
-  10 minutes (`events/update.py --ci`); nothing is committed mid-event.
-  `gh workflow run events-refresh.yml` starts it sooner. GitHub's own cron is often late.
 - `events/watch.py` looks for news on events with an `[event.watch]` table: links new Play Hub
   divisions and side events (commit + push), and emails about changed organizer pages, missing divisions and
-  repeated failures. Run it plain for a dry run. `scripts/events-watch.{service,timer}` run `--job` on the Pi
-  every 10 minutes; it checks weekly, then hourly in the last 7 days, then every run from the evening before.
-  Unlisted Play Hub events aren't in its search: a person has to add those.
-  On since 2026-12-22. Log on the Pi: `~/logs/lorcana-jobs/events-watch.log`.
-- Brackets seed from final Swiss ranks (1v8, 4v5, 3v6, 2v7). Standings use Play Hub tiebreakers.
-- Records and points include top cut (only the Worlds hub keeps Swiss-only records).
-- Best of Ink: a pair's best player is its highest rank at the end of the round its last player was
-  eliminated (Day 1 cut, end of Day 2, or top cut round), not the final standings. Play Hub
-  freezes eliminated players' ranks but keeps moving their OMW%, so `update.py` saves both (`out`).
-- `events/style.css` and `events/scroll.js` are inlined into the event and planner pages.
-- `events/model.js` works out records, ranks, Best of Ink, Day 2 and the bracket, and is inlined into each event
-  page. Keep browser code out of it: `tests/model.test.mjs` runs it in Node and checks it against the match results.
-  Finished events in `events/data/` are the test fixtures.
-- Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
-- `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
-  "New results are in" for nothing. Keep that.
-- Watch tab: `update.py` finds a DLC's side events by its first division's Play Hub store and dates
-  (`data/<slug>-side.json`), not from the planner's file, which can miss some. Finished ones are
-  never fetched again. `--ci` also refreshes a DLC in its last 7 days before the start, for registrations.
-  People are matched by name, then followed by Play Hub id (names can differ per event).
-- Share my run: Play Hub avatars can't be drawn on the canvas (cross-origin), hence ink discs.
-  The preview pane has no share sheet, so Share… needs a real phone. To view the image in the
-  pane, show its blob URL in an overlay; navigating to the blob starts a download.
-- A `#`-only URL change doesn't reload the page in the preview pane; reload after a rebuild.
+  repeated failures. Run it plain for a dry run.
+- Read `docs/events-hub.md` before changing anything in `events/`, adding or refreshing an event by hand,
+  or looking into the watcher or live refresh.
 
 ## Other generated tools
-- Events calendar: `events_calendar/events.json` (one event per line, hand-editable). Weekly
-  update via `scripts/update-events.sh` (Claude Code web search; refuses unverified sources or
-  >6 vanished events), Mondays 9:30 on the Pi (`lorcana-job@static-lorcana-events.timer`, see `/pi`), log
-  `~/logs/lorcana-jobs/static-lorcana-events.log` there. Don't also install the old Mac schedule. `../rov-team-digest` reads this file.
-- RoV roster: `rov_roster/team.toml`, `uv run python3 rov_roster/update.py`, commit
-  `results.json`.
-  Highlight thresholds live in `rov_roster/build.py`.
-  RoV style: `rov_roster/rov.css` is an unedited copy of `../rov-style/rov.css`; page-only rules go in `template.html`.
-  Its footer has Ravensburger's required fan content credit (wording and rules: "Fan content" in `../CLAUDE.md`).
-  Event names that don't say which event it was ("Friday Main Event 1") get a clearer one in `team.toml` `[names]`.
-  Season dates (All/S2/S3 toggle, `?season=S3`) are `[[season]]` there too.
-- For Sale: edit `for_sale/inventory.toml` (`qty = 0` when sold); prices from tcgcsv.com,
-  refreshed by the daily deploy run. Commit `tcgplayer_lookup.json`.
-- Worlds Hub: results from the core main event (1294131), decklists from the Super Sealed
-  (1298647) and Infinity (1294133) events; `players.toml` holds full names.
-
-- Can I still make it? (`draft_tools/still-in.html`, a draft; move it to `tools/` to publish, and the path in its test): the visitor's browser plays 400 whole DLC main events in a worker and
-  counts finishes by points. The `<script id="engine">` block has no page code; its test runs it against London
-  and Tampa. Draw, no-show and drop rates were measured from those two; re-measure when another DLC finishes, and
-  update the accuracy line on the page. Last-round intentional draws move the cutoffs most.
-- Walk to Milwaukee (`tools/walk.html`, Dec 23 2026 to Feb 18 2027): steps come live from the user's Google Sheet
-  "Walk to Milwaukee steps", published to the web (entire document), so new steps and people need no deploy. One tab
-  per person, named after them: Date, Steps, Gym, Note, Link, Daily goal (first row only; blank means `DAILY`).
-  The page finds the tabs by parsing the published `pubhtml`; if walkers vanish, check whether Google changed that.
-  `#Name` links to a person. Local sample data: `?demo=33`. RoV style: `rov.css` is pasted in unchanged.
+- The events calendar updates weekly on the Pi. Don't also install the old Mac schedule.
+- Read `docs/generated-tools.md` before changing the events calendar, RoV roster, For Sale, Worlds Hub,
+  `still-in` or Walk to Milwaukee.
 
 ## Play Hub client
-- All Play Hub calls go through `lorcana-common` (`lorcana_common.playhub`, `../lorcana-common`,
-  git dependency in `pyproject.toml`; `uv run` installs it). `rov_roster/update.py` also takes its event cache and
-  per-player results from there (`lorcana_common.event_results`, shared with standings-aggregator).
-- Actions fetch the private repo with a read-only deploy key: secret `LORCANA_COMMON_DEPLOY_KEY`
-  here, public half on `clesiemo3/lorcana-common`. Workflows run scripts with `uv run`.
+- All Play Hub calls go through `lorcana-common`. Read `docs/playhub-client.md` before changing Play Hub code,
+  that dependency, or how workflows fetch it.
 
 ## Gotchas
 - Old links (`/static-lorcana/...`, `/static-lorcana/tools/...html`) work only through two Cloudflare
