@@ -100,12 +100,14 @@ if (INFO) {
       <p class="note">${esc(g.table.note)}</p></div></div></div>`;
   const drawInfo = () => {
     const open = Date.now() >= Date.parse(INFO.on_sale);
-    const at = zone => new Date(INFO.on_sale).toLocaleString(undefined, { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+    const at = (zone, t = INFO.on_sale) => new Date(t).toLocaleString(undefined, { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
     const rows = list => list.map(r => `<li><b>${esc(r.name)}${r.cost ? ` · $${r.cost}` : ''}</b><span>${esc(r.note)}</span></li>`).join('');
     $('#info').innerHTML = `<div class="card pad"><h2>Badges</h2>
       <p class="sale">${open ? 'On sale now on LEAP.' : `On sale <b>${esc(at(undefined))}</b> on LEAP.`}
         <a href="${esc(INFO.buy)}" target="_blank" rel="noopener">${open ? 'Buy badges' : 'LEAP sale page'} ↗</a></p>
-      <ul>${rows(INFO.badges)}</ul></div>
+      ${INFO.queue && !open ? `<p class="sale">The queue opens <b>${esc(at(undefined, INFO.queue))}</b>. Everyone waiting when the sale starts enters in random order. After that it's first come, first served.</p>` : ''}
+      <ul>${rows(INFO.badges)}</ul>
+      ${INFO.buying ? `<h3>Buying rules</h3><ul>${rows(INFO.buying)}</ul>` : ''}</div>
       <div class="card pad"><h2>Format</h2><ul>${rows(INFO.schedule)}</ul></div>
       ${INFO.guide ? guide(INFO.guide) : ''}
       <p class="note">${INFO.notes.map(esc).join(' ')} From <a href="${esc(INFO.source)}" target="_blank" rel="noopener">the organizer's page</a>, checked ${esc(fmtDay(INFO.checked + 'T18:00:00Z', { dateStyle: 'medium' }))}.</p>`;

@@ -46,7 +46,7 @@ h1 { font-family: Cinzel, Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.3rem);
 #info li span { display: block; color: var(--muted); font-size: .9rem; } #info > .note { grid-column: 1 / -1; margin: 0; }
 #info .guide { grid-column: 1 / -1; } .guide .lead { margin: 0 0 12px; max-width: 75ch; }
 .guide .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px 28px; }
-.guide h3 { font-size: .95rem; margin: 0 0 6px; } .guide th { position: static; } .guide td, .guide th { white-space: normal; padding-left: 0; } .guide td.num { white-space: nowrap; } .guide .note { margin: 10px 0 0; }
+#info h3 { font-size: .95rem; margin: 14px 0 6px; } #info .guide h3 { font-size: .95rem; margin: 0 0 6px; } .guide th { position: static; } .guide td, .guide th { white-space: normal; padding-left: 0; } .guide td.num { white-space: nowrap; } .guide .note { margin: 10px 0 0; }
 .note { color: var(--muted); font-size: .84rem; margin: 0 0 10px; }
 .empty { color: var(--muted); padding: 24px 16px; margin: 0; }
 .scroll { overflow-x: auto; }

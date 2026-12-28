@@ -15,6 +15,7 @@
 #   side      side events for the Ticket planner page (<slug>-tickets.html): side/<slug>.toml (schema in that file).
 #             An event with side events gets a page before it has any Play Hub divisions.
 #   [event.info]   badge prices and sale time, format notes: a panel on the page until the event starts.
+#                  queue (optional) is when the sale's waiting line opens; buying (optional) lists the purchase rules.
 #                  guide = true adds the "Main Event 1 or 2?" guide, shared by every DLC (main-event-guide.toml).
 #   [event.watch]  what events/watch.py checks: the organizer's Play Hub store id, the venue city, and
 #                  a WordPress search URL for the organizer's pages. It links new divisions by itself.
@@ -101,11 +102,18 @@ source = "https://www.pastimesevents.com/dlcmke27/"
 checked = "2026-12-28"
 guide = true  # the "Main Event 1 or 2?" panel (main-event-guide.toml)
 on_sale = "2026-12-29T17:00:00+00:00"  # noon ET, 11 AM in Milwaukee
+queue = "2026-12-29T16:00:00+00:00"  # LEAP's queue opens; shown until the sale starts
 buy = "https://events.leapevents.com/tickets/dlcmilwaukee2027"
 badges = [
   { name = "Competitor", cost = 85, note = "Main Event 1 or 2 (not both), side event access and 2,400 Prize Tix" },
   { name = "Youth Competitor", cost = 50, note = "Youth division, side event access, 2,400 Prize Tix and a free Guardian entry" },
   { name = "Attendee", cost = 35, note = "Side event access and 2,400 Prize Tix" },
+]
+buying = [
+  { name = "Per transaction", note = "One badge of each type: main event, youth and attendee." },
+  { name = "Two main event badges", note = "Only if one is for a minor and you're their guardian. LEAP asks at checkout." },
+  { name = "Kids 12 and under", note = "Free entry with a badge-holding adult, one child per adult. To play in a main event they need their own Competitor badge." },
+  { name = "No transfers", note = "Badges can't be passed to someone else. Local sales tax may be added." },
 ]
 schedule = [
   { name = "Main Event 1", note = "Fri: 8 rounds, cut at 18 points. Sat: 7 rounds. Sun: top 8." },
@@ -114,7 +122,7 @@ schedule = [
 ]
 notes = [
   "Main events and youth divisions are Core Constructed, best of three.",
-  "VIP ($800) and Premium ($350) packages and side events go on sale later, also on LEAP.",
+  "VIP ($800) and Premium ($350) packages and side events, including the CCQ, go on sale later, also on LEAP.",
   "The main event prizes in the guide are confirmed for Milwaukee. Side events aren't posted yet.",
   "Badge refunds until Wed, Feb 17, 2027, 11:59 PM ET.",
 ]
