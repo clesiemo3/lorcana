@@ -109,7 +109,7 @@ badges = [
 ]
 schedule = [
   { name = "Main Event 1", note = "Fri: 8 rounds, cut at 18 points. Sat: 7 rounds. Sun: top 8." },
-  { name = "Main Event 2", note = "Sat: 8 rounds, cut at 18 points. Sun: 3 rounds, with a top 8 cut." },
+  { name = "Main Event 2", note = "Sat: 8 rounds, cut at 18 points. Sun: 3 rounds, no playoff. Top 8 in the standings get the top prizes." },
   { name = "Youth 8–12 and 13–17", note = "Sat: Swiss, rounds set by enrollment. Top 8 may run Sunday." },
 ]
 notes = [
