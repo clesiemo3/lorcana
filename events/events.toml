@@ -98,7 +98,7 @@ pages = "https://www.pastimesevents.com/wp-json/wp/v2/pages?search=milwaukee+202
 
 [event.info]
 source = "https://www.pastimesevents.com/dlcmke27/"
-checked = "2026-12-22"
+checked = "2026-12-28"
 guide = true  # the "Main Event 1 or 2?" panel (main-event-guide.toml)
 on_sale = "2026-12-29T17:00:00+00:00"  # noon ET, 11 AM in Milwaukee
 buy = "https://events.leapevents.com/tickets/dlcmilwaukee2027"
@@ -115,5 +115,6 @@ schedule = [
 notes = [
   "Main events and youth divisions are Core Constructed, best of three.",
   "VIP ($800) and Premium ($350) packages and side events go on sale later, also on LEAP.",
+  "The main event prizes in the guide are confirmed for Milwaukee. Side events aren't posted yet.",
   "Badge refunds until Wed, Feb 17, 2027, 11:59 PM ET.",
 ]
