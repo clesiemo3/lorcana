@@ -1,0 +1,39 @@
+# "Main Event 1 or 2?": the mini guide on a DLC page while badges are on sale. An event shows it with
+# `guide = true` in its [event.info] table (events.toml). One copy for every DLC, so keep it general.
+# Numbers are from DLC Tampa and London (events/data/). tests/test_main_event_guide.py recomputes the
+# table. "Had made a Day 2" can't be checked from this repo's files: on 2026-12-27 it was counted from
+# standings-aggregator's cached Challenges and Championships since October 2025, plus London.
+# After another DLC, refresh the table, the notes and the checks together.
+
+title = "Main Event 1 or 2?"
+lead = "A Competitor badge gets you into one, not both. ME1 has the bigger prizes and leaves the weekend free if you're out on Friday. ME2 skips Friday and gives better odds at the placement promos."
+
+[[pick]]
+name = "Pick Main Event 1 if you want…"
+points = [
+  ["The biggest prizes", "Only ME1 has the golden Hades (top 8) and a Worlds invite (champion)."],
+  ["A Championship invite", "The top 32 get one, plus anyone tied with them on points. In ME2 it's the top 8 only."],
+  ["Side events too", "Miss Day 2 and you have Saturday and Sunday free. In Tampa that meant the Gaston Villain Challenge or the Infinity CCQ on Saturday, then Ursula or the Madam Mim pin event on Sunday (those two overlapped). The CCQ is a second shot at an invite: 207 of its 216 players had just missed Day 2 of ME1."],
+]
+
+[[pick]]
+name = "Pick Main Event 2 if you want…"
+points = [
+  ["A shorter weekend", "No Friday, and 11 rounds if you go all the way instead of 15 plus a top 8."],
+  ["Promos and playmats", "The same ones as ME1, up to the top 16 playmat, with far fewer players in the way. In Tampa and London, everyone who made Day 2 also finished in the top 64."],
+  ["A slightly softer field", "Fewer proven players, but it's a small edge: the same share of players made Day 2 in both."],
+  ["The catch", "Saturday's big side events run during ME2, and Day 2 takes up much of Sunday."],
+]
+
+[table]
+title = "How it went in Tampa"
+cols = ["ME1", "ME2"]
+rows = [
+  ["Players", "1,511", "426"],
+  ["Made Day 2", "12.6%", "12.2%"],
+  ["Championship invite", "1 in 29", "1 in 53"],
+  ["Top 32 promo", "3.4%", "8.9%"],
+  ["Top 16 playmat", "1.1%", "3.8%"],
+  ["Had made a Day 2 before", "17%", "6%"],
+]
+note = "Invites and promos are worked out from the published rules, counting ties. London was much the same, except the invite odds were even: 1 in 43 for both. Prizes and side events are Tampa's, so check the organizer's page for this event."

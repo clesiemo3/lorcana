@@ -15,6 +15,7 @@
 #   side      side events for the Ticket planner page (<slug>-tickets.html): side/<slug>.toml (schema in that file).
 #             An event with side events gets a page before it has any Play Hub divisions.
 #   [event.info]   badge prices and sale time, format notes: a panel on the page until the event starts.
+#                  guide = true adds the "Main Event 1 or 2?" guide, shared by every DLC (main-event-guide.toml).
 #   [event.watch]  what events/watch.py checks: the organizer's Play Hub store id, the venue city, and
 #                  a WordPress search URL for the organizer's pages. It links new divisions by itself.
 
@@ -98,6 +99,7 @@ pages = "https://www.pastimesevents.com/wp-json/wp/v2/pages?search=milwaukee+202
 [event.info]
 source = "https://www.pastimesevents.com/dlcmke27/"
 checked = "2026-12-22"
+guide = true  # the "Main Event 1 or 2?" panel (main-event-guide.toml)
 on_sale = "2026-12-29T17:00:00+00:00"  # noon ET, 11 AM in Milwaukee
 buy = "https://events.leapevents.com/tickets/dlcmilwaukee2027"
 badges = [

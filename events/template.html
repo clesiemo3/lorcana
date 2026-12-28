@@ -92,6 +92,12 @@ $('#links').innerHTML = [
 // Badges and format, until the event starts (events.toml [event.info]).
 const INFO = D.status === 'upcoming' && Date.now() < Date.parse(META.start) ? META.info : null;
 if (INFO) {
+  // Which main event to enter (main-event-guide.toml, the same for every DLC).
+  const guide = g => `<div class="card pad guide"><h2>${esc(g.title)}</h2><p class="lead">${esc(g.lead)}</p>
+    <div class="cols">${g.pick.map(p => `<div><h3>${esc(p.name)}</h3><ul>${p.points.map(([a, b]) => `<li><b>${esc(a)}</b><span>${esc(b)}</span></li>`).join('')}</ul></div>`).join('')}
+    <div><h3>${esc(g.table.title)}</h3><table><thead><tr><th></th>${g.table.cols.map(c => `<th class="num">${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${g.table.rows.map(([a, ...v]) => `<tr><td>${esc(a)}</td>${v.map(x => `<td class="num">${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="note">${esc(g.table.note)}</p></div></div></div>`;
   const drawInfo = () => {
     const open = Date.now() >= Date.parse(INFO.on_sale);
     const at = zone => new Date(INFO.on_sale).toLocaleString(undefined, { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
@@ -101,6 +107,7 @@ if (INFO) {
         <a href="${esc(INFO.buy)}" target="_blank" rel="noopener">${open ? 'Buy badges' : 'LEAP sale page'} ↗</a></p>
       <ul>${rows(INFO.badges)}</ul></div>
       <div class="card pad"><h2>Format</h2><ul>${rows(INFO.schedule)}</ul></div>
+      ${INFO.guide ? guide(INFO.guide) : ''}
       <p class="note">${INFO.notes.map(esc).join(' ')} From <a href="${esc(INFO.source)}" target="_blank" rel="noopener">the organizer's page</a>, checked ${esc(fmtDay(INFO.checked + 'T18:00:00Z', { dateStyle: 'medium' }))}.</p>`;
     const wait = Date.parse(INFO.on_sale) - Date.now();
     if (wait > 0 && wait < 864e5) setTimeout(drawInfo, wait + 500);

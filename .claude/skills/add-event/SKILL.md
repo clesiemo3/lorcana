@@ -94,7 +94,9 @@ The stub goes in `events/data/<slug>.json`, on one line:
 
 The page shows "Play Hub links coming: …" for `pending`. Add an `[event.info]` table
 (badges, sale time and link, format notes; copy DLC Milwaukee's) for a panel that shows
-until the event starts, and an `[event.watch]` table so `events/watch.py` finds the Play
+until the event starts. If it has two main events, set `guide = true` there for the shared
+"Main Event 1 or 2?" guide (`events/main-event-guide.toml`; check that its prizes and format still hold).
+Add an `[event.watch]` table so `events/watch.py` finds the Play
 Hub links by itself (see `docs/events-hub.md`). List only divisions the organizer has
 announced; the checker adds a CCQ even if it isn't in `pending`.
 

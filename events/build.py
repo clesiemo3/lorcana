@@ -89,6 +89,8 @@ def build(out_dir: Path) -> Path:
                 (out / f"{ev['slug']}-side-data.json").write_text(json.dumps(side, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             (out / f"{ev['slug']}-version.json").write_text(json.dumps({"updated": data["updated"], "side": side and side["updated"]}) + "\n", encoding="utf-8")
             meta = {k: ev.get(k) for k in ("slug", "name", "kind", "location", "timezone", "start", "end", "streams", "pending", "info")}
+            if (meta["info"] or {}).get("guide"):
+                meta["info"] = {**meta["info"], "guide": tomllib.loads(text("main-event-guide.toml"))}
             meta.update(updated=data["updated"], data=f"{ev['slug']}-data.json", version=f"{ev['slug']}-version.json")
             meta["side"] = {"data": f"{ev['slug']}-side-data.json", "updated": side["updated"], "done": side["done"]} if side else None
             tickets = f"{ev['slug']}-tickets" if ev.get("side") else None
