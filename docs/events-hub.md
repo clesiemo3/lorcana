@@ -26,6 +26,9 @@ Moved from `../CLAUDE.md`. Paths are from the repo root.
 - Decklist links (`inkdecks` in `events.toml`) are added by hand after the event, from links the user pastes or inkDecks' RSS feed
   (`https://inkdecks.com/lorcana-tournaments/feed.rss`). Never scrape their pages: they don't allow it. The feed holds
   about 50 tournaments, roughly a month, so add them within a couple of weeks. Match on date, format and player count.
+  `watch.py --job` reads the feed every 4 hours from an event's last day until a week after, for every event with
+  divisions, and emails likely matches (each once). It never adds them: the user says which are right.
+  `uv run python3 events/watch.py --decks <slug>` looks right now, any time.
 - Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
 - `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
   "New results are in" for nothing. Keep that.

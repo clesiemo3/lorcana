@@ -345,6 +345,91 @@ class CancelledSideTest(JobTest):
         self.assertEqual(sum("was cancelled" in e for e in self.emails), 1)
 
 
+def feed(*items: tuple[str, int, str, int]) -> bytes:
+    """inkDecks' RSS: (title, id, date, players)."""
+    return ("<rss><channel>" + "".join(
+        f"<item><title>{t}</title><link>https://inkdecks.com/lorcana-tournaments/x-tournament-decks-{i}</link>"
+        f"<description>{t} (US) took place on {d} featuring {n} players. Winner of the event: A with B.</description></item>"
+        for t, i, d, n in items) + "</channel></rss>").encode()
+
+
+class DecksTest(JobTest):
+    """The same event, over since this morning, with its results in."""
+
+    def setUp(self):
+        super().setUp()
+        now = datetime.now(timezone.utc)
+        self.day = f"{now - timedelta(days=1):%B %d, %Y}"
+        self.write(now - timedelta(days=3), now - timedelta(hours=6))
+        self.xml = feed(("DLC Villainville Friday Main Event @ Org", 1, self.day, 1515), ("Infinity Open @ Org", 2, self.day, 216),
+                        ("Win a Box @ Elsewhere", 3, self.day, 64), ("DLC Villainville 2025", 4, "March 1, 2025", 1516))
+        data = {"divisions": [{"name": "Main Event 1", "players": 1516}, {"name": "CCQ", "players": 216}, {"name": "Youth 13–17", "players": 64}]}
+        for target, name, value in [(watch, "newest", lambda _slug: data), (watch.urllib.request, "urlopen", lambda *_a, **_k: io.BytesIO(self.xml))]:
+            p = mock.patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def write(self, start: datetime, end: datetime, more: str = ""):
+        self.config.write_text(
+            f'[[event]]\nslug = "dlc-test"\nname = "DLC Villainville"\nkind = "dlc"\ntimezone = "UTC"\nstart = "{start.isoformat()}"\n'
+            f'end = "{end.isoformat()}"\ndivisions = [{{ id = 1, name = "Main Event 1" }}, {{ id = 2, name = "CCQ" }}]\n{more}', encoding="utf-8")
+
+    def later(self):
+        state = self.saved()
+        state["decks"]["last"] = "2020-01-01T00:00:00+00:00"
+        self.state.write_text(json.dumps(state))
+
+    def test_matches_are_emailed_once_and_nothing_is_edited(self):
+        before = self.config.read_text(encoding="utf-8")
+        self.job(2)
+        self.later()
+        self.job()
+        self.assertEqual(len(self.emails), 1)
+        self.assertIn("Main Event 1: DLC Villainville Friday", self.emails[0])
+        self.assertIn("CCQ: Infinity Open", self.emails[0])
+        self.assertNotIn("decks-3", self.emails[0])  # same size as a small division, but nothing else fits
+        self.assertNotIn("decks-4", self.emails[0])  # last year's
+        self.assertEqual(self.config.read_text(encoding="utf-8"), before)
+        self.assertEqual(self.pushed(), [])
+
+    def test_a_later_page_gets_its_own_email(self):
+        self.job()
+        self.later()
+        self.xml = feed(("DLC Villainville Youth", 5, self.day, 40))
+        self.job()
+        self.assertEqual(len(self.emails), 2)
+        self.assertIn("not sure which division: DLC Villainville Youth", self.emails[1])
+
+    def test_an_email_that_failed_is_sent_by_the_next_run(self):
+        self.broken = {"gh": "no network"}
+        self.job()
+        self.broken = {}
+        self.job(2)
+        self.assertEqual(len(self.emails), 1)
+
+    def test_a_broken_feed_is_reported_once(self):
+        self.xml = b"<rss/>"
+        for _ in range(watch.DECK_FAILS + 2):
+            self.job()
+            self.later()
+        self.assertEqual(len(self.emails), 1)
+        self.assertIn("inkDecks feed check failed", self.emails[0])
+
+    def test_only_from_the_last_day_until_a_week_after_and_until_all_are_linked(self):
+        ev = {**self.event(), "start": "2027-02-19T16:00:00+00:00", "end": "2027-02-22T02:00:00+00:00", "timezone": "America/Chicago"}
+        at = lambda s: watch.deck_window(ev, datetime.fromisoformat(s))  # noqa: E731
+        self.assertFalse(at("2027-02-20T23:59:00-06:00"))  # Saturday
+        self.assertTrue(at("2027-02-21T00:01:00-06:00"))   # Sunday, its last day
+        self.assertTrue(at("2027-02-28T12:00:00-06:00"))
+        self.assertFalse(at("2027-03-01T12:00:00-06:00"))
+        ev["inkdecks"] = [{"name": n, "url": ""} for n in ("Main Event 1", "CCQ")]
+        self.assertFalse(at("2027-02-22T12:00:00-06:00"))
+
+    def test_the_other_checks_go_on_when_this_one_breaks(self):
+        with mock.patch.object(watch, "check_decks", side_effect=RuntimeError("boom")):
+            self.assertEqual(self.job(), 0)
+
+
 class LiveTest(JobTest):
     """The event is on now, with one division linked."""
 

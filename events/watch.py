@@ -11,11 +11,14 @@ For each event in events.toml with an [event.watch] table:
 - Cancelled side events that the planner still links to: emails them, since someone has to pick what replaces them.
 - The evening before: emails which divisions are still missing. Play Hub search leaves out
   unlisted events (DLC Tampa's Youth 8–12 was one), so those need a link from a person.
+- After any event on the hub (no [event.watch] needed): from its last day until a week after, emails the
+  decklist pages on inkDecks' RSS feed that look like its divisions. Someone confirms them; nothing is edited.
 - While the event is live: starts events-refresh.yml if it isn't running, because
   GitHub's own schedule is often hours late.
 
     uv run python3 events/watch.py                 # show what it would do, for every watched event
     uv run python3 events/watch.py --apply         # edit the files too
+    uv run python3 events/watch.py --decks SLUG    # look for an event's decklists on inkDecks now
     uv run python3 events/watch.py --job           # for a timer: check what's due, build, commit,
                                                    # push, and email about page changes
 
@@ -36,6 +39,7 @@ import subprocess
 import sys
 import tomllib
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -45,7 +49,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
 from events.update import AFTER, BEFORE, CANCELED, CONFIG, has_side, is_live, load_events, newest, side_name, when  # noqa: E402
-from lorcana_common.playhub import ApiError, Client, event_url  # noqa: E402
+from lorcana_common.playhub import BROWSER_UA, ApiError, Client, event_url  # noqa: E402
 
 STATE = Path(os.environ.get("EVENTS_WATCH_STATE") or Path.home() / ".local/state/static-lorcana/events-watch.json")
 ALERT_REPO = "clesiemo3/lorcana-workspace"  # its pi-backup-alert.yml emails by failing on purpose
@@ -265,6 +269,89 @@ def check_pages(ev: dict, seen: dict, first: bool) -> list[str]:
     return news
 
 
+# ---- decklists on inkDecks ------------------------------------------------------
+
+# They don't allow scraping, so read only this feed (the newest 50 or so tournaments), never their pages.
+DECK_FEED = "https://inkdecks.com/lorcana-tournaments/feed.rss"
+DECK_PAGE = "https://inkdecks.com/lorcana-tournaments/"
+DECK_EVERY, DECK_DAYS = timedelta(hours=4), timedelta(days=7)
+DECK_FAILS = 6  # failed checks in a row before an email: about a day
+
+
+def read_decks() -> list[dict]:
+    """The feed's tournaments: title, url, date and player count."""
+    req = urllib.request.Request(DECK_FEED, headers={"User-Agent": BROWSER_UA})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        items = list(ET.fromstring(resp.read()).iter("item"))
+    res = []
+    for i in items:
+        url = i.findtext("link") or ""
+        m = re.search(r"took place on (\w+ \d+, \d{4}) featuring ([\d,]+) players", i.findtext("description") or "")
+        if m and url.startswith(DECK_PAGE):
+            res.append({"title": i.findtext("title") or "", "url": url, "date": datetime.strptime(m[1], "%B %d, %Y").date(),
+                        "players": int(m[2].replace(",", ""))})
+    if not res:
+        raise ValueError("no tournaments in the feed; has its format changed?")
+    return res
+
+
+def deck_window(ev: dict, now: datetime) -> bool:
+    """From the start of the event's last day (its own time zone) until a week after it."""
+    if ev.get("link") or not ev.get("divisions") or {d["name"] for d in ev["divisions"]} <= {x["name"] for x in ev.get("inkdecks") or []}:
+        return False
+    last = when(ev["end"]).astimezone(ZoneInfo(ev.get("timezone") or "UTC")).replace(hour=0, minute=0, second=0, microsecond=0)
+    return last <= now <= when(ev["end"]) + DECK_DAYS
+
+
+def match_decks(ev: dict, data: dict | None, decks: list[dict]) -> list[tuple[dict, str | None]]:
+    """(tournament, division it looks like) for each one that could be this event's and isn't linked yet: held on its
+    dates, and either named after it or the size of one of its bigger divisions. Titles vary too much to go by alone
+    ("Friday Main Event" at one DLC, "Main Event 1" at another)."""
+    tz = ZoneInfo(ev.get("timezone") or "UTC")
+    first, last = (when(ev[k]).astimezone(tz).date() for k in ("start", "end"))
+    place = (ev.get("watch") or {}).get("city") or " ".join(re.sub(r"\b(DLC|CCQ)\b|\$\S+", " ", ev["name"]).split())
+    linked, sizes = {x["url"] for x in ev.get("inkdecks") or []}, {d["name"]: d.get("players") or 0 for d in (data or {}).get("divisions", [])}
+    res = []
+    for t in decks:
+        if t["url"] in linked or not first <= t["date"] <= last:
+            continue
+        close = sorted((abs(n - t["players"]), name) for name, n in sizes.items() if n and abs(n - t["players"]) <= max(2, n * .02))
+        named = bool(re.search(rf"\b{re.escape(place)}\b", t["title"], re.I))
+        if named or (close and sizes[close[0][1]] >= 100):
+            res.append((t, close[0][1] if close else division(t["title"])))
+    return res
+
+
+def deck_line(t: dict, name: str | None) -> str:
+    return f"{name or 'not sure which division'}: {t['title']}, {t['date']:%b} {t['date'].day}, {t['players']} players {t['url']}"
+
+
+def check_decks(state: dict, now: datetime) -> None:
+    """Email new decklist pages, each once. Never touches the repo, and never stops the other checks."""
+    st = state.setdefault("decks", {})
+    if not st.get("last") or now - when(st["last"]) >= DECK_EVERY - timedelta(minutes=2):
+        if evs := [ev for ev in load_events() if deck_window(ev, now)]:
+            st["last"] = now.isoformat()
+            try:
+                decks = read_decks()
+                for ev in evs:
+                    new = [(t, n) for t, n in match_decks(ev, newest(ev["slug"]), decks) if t["url"] not in st.get("told", [])]
+                    if new:
+                        st["told"] = st.get("told", []) + [t["url"] for t, _ in new]
+                        st["mail"] = st.get("mail", []) + [f"{ev['name']} decklists on inkDecks: " + " | ".join(deck_line(t, n) for t, n in new)
+                                                           + " | To link them, tell Claude in static-lorcana which are right."]
+                st["fails"] = 0
+            except Exception as e:
+                print(f"inkDecks: {e}", file=sys.stderr)
+                st["fails"] = st.get("fails", 0) + 1
+                if st["fails"] == DECK_FAILS:
+                    st["mail"] = st.get("mail", []) + [f"The inkDecks feed check failed {DECK_FAILS} times in a row. {e}"]
+            save(state)
+    while st.get("mail") and try_email(st["mail"][0]):  # kept until it's sent
+        st["mail"] = st["mail"][1:]
+        save(state)
+
+
 # ---- scheduled job --------------------------------------------------------------
 
 def run(*cmd: str, timeout: int = 120) -> str:
@@ -368,6 +455,10 @@ def try_email(message: str) -> bool:
 def job() -> int:
     now = datetime.now(timezone.utc)
     state = load_state()
+    try:
+        check_decks(state, now)
+    except Exception as e:
+        print(f"inkDecks: {e}", file=sys.stderr)
     due = []
     for ev in load_events():
         gap = every(ev, now) if ev.get("watch") else None
@@ -458,9 +549,14 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--job", action="store_true")
+    ap.add_argument("--decks", metavar="SLUG")
     a = ap.parse_args()
     if a.job:
         sys.exit(job())
+    if a.decks:
+        ev = next((e for e in load_events() if e["slug"] == a.decks), None) or sys.exit(f"no event called {a.decks}")
+        print("\n".join(deck_line(*m) for m in match_decks(ev, newest(ev["slug"]), read_decks())) or "nothing new on inkDecks")
+        return
     client = Client()
     for ev in load_events():
         if ev.get("watch") and every(ev, datetime.now(timezone.utc)) is not None:
