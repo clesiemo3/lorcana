@@ -28,6 +28,7 @@ __STYLE__</style>
     <input class="search" id="q" type="search" placeholder="Find a player or team tag, e.g. [RoV]" aria-label="Find a player or team tag" autocomplete="off">
     <div class="pills" id="divs"></div>
   </div>
+  <p class="out" id="out"></p>
   <nav class="tabs" role="tablist" id="tabs"></nav>
   <main id="view"><p class="empty">Loading results…</p></main>
 </div>
@@ -84,12 +85,9 @@ const nPlayers = (m, div) => m?.played ? `${m.played.toLocaleString()} players${
 const subLine = (div = true, m = M()) => [META.location, dates, nPlayers(m, div)].filter(Boolean).join(' · ');
 $('#links').innerHTML = [
   ...META.tickets ? [`<a class="tix" href="${esc(META.tickets)}">🎟️&ensp;Ticket planner</a>`] : [],
-  ...D.divisions.map(d => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(D.divisions.length > 1 ? d.name : 'Play Hub')} ↗</a>`),
   // Divisions not on Play Hub yet (events.toml `pending`).
   ...(META.pending || []).length ? [`<span>Play Hub links coming: ${META.pending.map(esc).join(' · ')}</span><br>`] : [],
   ...(META.streams || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">📺&ensp;${esc(s.name || 'Stream')} ↗</a>`),
-  // Decklists on inkDecks (events.toml `inkdecks`).
-  ...(META.inkdecks || []).length ? ['<br><span class="lbl">Decklists on inkDecks:</span>', ...META.inkdecks.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`)] : [],
 ].join('');
 // Badges and format, until the event starts (events.toml [event.info]).
 const INFO = D.status === 'upcoming' && Date.now() < Date.parse(META.start) ? META.info : null;
@@ -183,6 +181,14 @@ function renderDivs() {
     const n = q ? m.ranked.filter(hit).length : 0;
     return `<button class="pill" data-div="${i}" aria-pressed="${i === state.div}">${esc(m.div.name)}${q ? ` <small>${n}</small>` : ''}</button>`;
   }).join('');
+}
+// The selected division's own pages: Play Hub, and its decklists once inkDecks has them (events.toml `inkdecks`).
+// The Watch tab covers every division and links each one itself.
+function renderOut() {
+  const d = M()?.div, decks = d && (META.inkdecks || []).find(l => l.name === d.name);
+  const link = (url, label) => `<a href="${esc(url)}" target="_blank" rel="noopener">${label} ↗</a>`;
+  $('#out').hidden = !d || state.tab === 'watch';
+  $('#out').innerHTML = d ? link(d.url, 'Play Hub') + (decks ? link(decks.url, 'Decklists on inkDecks') : '') : '';
 }
 function renderTabs() {
   $('#tabs').innerHTML = tabsFor(M()).map(([k, l]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${k === state.tab}">${l}</button>`).join('');
@@ -690,7 +696,7 @@ async function runCard(p, a) {
 }
 
 function render() {
-  renderDivs(); renderTabs();
+  renderDivs(); renderOut(); renderTabs();
   $('#sub').textContent = subLine();
   // The Watch tab has its own list and covers every division.
   $('.bar').style.display = MODELS.length && state.tab !== 'watch' ? '' : 'none';
