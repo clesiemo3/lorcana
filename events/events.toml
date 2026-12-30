@@ -52,6 +52,12 @@ divisions = [
   { id = 1254411, name = "Youth 13–17" },
   { id = 1254409, name = "Youth 8–12" },
 ]
+inkdecks = [
+  { name = "Main Event 1", url = "https://inkdecks.com/lorcana-tournaments/dlc-london-main-event-1-final-standings-tournament-decks-364419" },
+  { name = "Main Event 2", url = "https://inkdecks.com/lorcana-tournaments/dlc-london-main-event-2-final-standings-tournament-decks-364422" },
+  { name = "CCQ", url = "https://inkdecks.com/lorcana-tournaments/ccq-challenge-championship-qualifier-dlc-london-tournament-decks-364427" },
+  { name = "Youth 13–17", url = "https://inkdecks.com/lorcana-tournaments/dlc-london-youth-division-ages-13-17-tournament-decks-364444" },
+]
 
 [[event]]
 slug = "worlds-2026"
