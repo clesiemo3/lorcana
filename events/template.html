@@ -88,6 +88,8 @@ $('#links').innerHTML = [
   // Divisions not on Play Hub yet (events.toml `pending`).
   ...(META.pending || []).length ? [`<span>Play Hub links coming: ${META.pending.map(esc).join(' · ')}</span><br>`] : [],
   ...(META.streams || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">📺&ensp;${esc(s.name || 'Stream')} ↗</a>`),
+  // Decklists on inkDecks (events.toml `inkdecks`).
+  ...(META.inkdecks || []).length ? ['<br><span class="lbl">Decklists on inkDecks:</span>', ...META.inkdecks.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`)] : [],
 ].join('');
 // Badges and format, until the event starts (events.toml [event.info]).
 const INFO = D.status === 'upcoming' && Date.now() < Date.parse(META.start) ? META.info : null;

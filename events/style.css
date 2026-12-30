@@ -24,6 +24,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 h1 { font-family: Cinzel, Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.1; margin: 4px 0 6px; }
 .sub { color: var(--muted); font-size: .92rem; margin: 0; }
 .links { font-size: .86rem; margin: 6px 0 0; color: var(--muted); } .links a { display: inline-block; font-weight: 600; text-decoration: none; margin-right: 12px; } .links a:hover { text-decoration: underline; }
+.links .lbl { margin-right: 8px; }
 .links a.tix { display: inline-block; border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; margin: 2px 12px 2px 0; }
 .status { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: .88rem; box-shadow: var(--shadow); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }

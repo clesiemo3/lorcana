@@ -401,6 +401,15 @@ class Build(unittest.TestCase):
                 self.assertIn(model, page)
                 self.assertNotRegex(page, r"__[A-Z]+(_[A-Z]+)*__")
 
+    def test_inkdecks_links_name_a_division(self):
+        """Each decklist link goes with one of its event's divisions, and to a tournament page."""
+        for ev in update.load_events():
+            links, names = ev.get("inkdecks") or [], [d["name"] for d in ev["divisions"]]
+            self.assertEqual(len({x["url"] for x in links}), len(links))
+            for x in links:
+                self.assertIn(x["name"], names, ev["slug"])
+                self.assertRegex(x["url"], r"^https://inkdecks\.com/lorcana-tournaments/[a-z0-9-]+-\d+$")
+
 
 if __name__ == "__main__":
     unittest.main()

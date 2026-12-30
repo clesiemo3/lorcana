@@ -23,6 +23,9 @@ Moved from `../CLAUDE.md`. Paths are from the repo root.
 - `events/model.js` works out records, ranks, Best of Ink, Day 2 and the bracket, and is inlined into each event
   page. Keep browser code out of it: `tests/model.test.mjs` runs it in Node and checks it against the match results.
   Finished events in `events/data/` are the test fixtures.
+- Decklist links (`inkdecks` in `events.toml`) are added by hand after the event, from inkDecks' RSS feed
+  (`https://inkdecks.com/lorcana-tournaments/feed.rss`). Never scrape their pages: they don't allow it. The feed holds
+  about 50 tournaments, roughly a month, so add them within a couple of weeks. Match on date, format and player count.
 - Player counts are people paired at least once, not Play Hub's sign-ups (170 vs 146 at a CCQ).
 - `update.py` keeps the old `updated` stamp when nothing else changed, so pages don't show
   "New results are in" for nothing. Keep that.

@@ -10,6 +10,9 @@
 #   start/end refresh window (UTC). update.py --ci refreshes an event between
 #             start - 2h and end + 4h, until Play Hub marks every division complete.
 #   streams   [{ name, url }]: Twitch or YouTube links, shown in the page header.
+#   inkdecks  [{ name, url }]: each division's decklists on inkDecks; name must match the division's. Get the URLs
+#             from their RSS feed (https://inkdecks.com/lorcana-tournaments/feed.rss, newest 50 or so), never by
+#             scraping: they don't allow it.
 #   link      an existing page instead of a generated one (Worlds).
 #   pending   division names not on Play Hub yet, shown as "Play Hub soon" placeholders.
 #   side      side events for the Ticket planner page (<slug>-tickets.html): side/<slug>.toml (schema in that file).
@@ -77,6 +80,11 @@ divisions = [
   { id = 1325866, name = "CCQ" },
   { id = 1329465, name = "Youth 13–17" },
   { id = 1329467, name = "Youth 8–12" },
+]
+inkdecks = [
+  { name = "Main Event 1", url = "https://inkdecks.com/lorcana-tournaments/dlc-tampa-friday-main-event-disney-lorcana-challenge-tournament-decks-364629" },
+  { name = "Main Event 2", url = "https://inkdecks.com/lorcana-tournaments/dlc-tampa-saturday-main-event-disney-lorcana-challenge-tournament-decks-364642" },
+  { name = "CCQ", url = "https://inkdecks.com/lorcana-tournaments/infinity-ccq-dlc-tampa-tournament-decks-364647" },
 ]
 side = "side/dlc-tampa-2026.toml"
 
