@@ -113,7 +113,7 @@ pages = "https://www.pastimesevents.com/wp-json/wp/v2/pages?search=milwaukee+202
 
 [event.info]
 source = "https://www.pastimesevents.com/dlcmke27/"
-checked = "2026-12-28"
+checked = "2026-12-29"
 guide = true  # the "Main Event 1 or 2?" panel (main-event-guide.toml)
 on_sale = "2026-12-29T17:00:00+00:00"  # noon ET, 11 AM in Milwaukee
 queue = "2026-12-29T16:00:00+00:00"  # LEAP's queue opens; shown until the sale starts
@@ -130,12 +130,13 @@ buying = [
   { name = "No transfers", note = "Badges can't be passed to someone else. Local sales tax may be added." },
 ]
 schedule = [
-  { name = "Main Event 1", note = "Fri: 8 rounds, cut at 18 points. Sat: 7 rounds. Sun: top 8." },
+  { name = "Main Event 1", note = "Fri: 8 rounds, cut at 18 points. Sat: 7 rounds. Sun: top 8, best of five." },
   { name = "Main Event 2", note = "Sat: 8 rounds, cut at 18 points. Sun: 3 rounds, no playoff. Top 8 in the standings get the top prizes." },
   { name = "Youth 8–12 and 13–17", note = "Sat: Swiss, rounds set by enrollment. Top 8 may run Sunday." },
+  { name = "Open information", note = "Both main events: ink pairings are open on Day 1, and deck lists are open from Day 2 on." },
 ]
 notes = [
-  "Main events and youth divisions are Core Constructed, best of three.",
+  "Main events and youth divisions are Core Constructed, best of three except the Main Event 1 top 8.",
   "VIP ($800) and Premium ($350) packages and side events, including the CCQ, go on sale later, also on LEAP.",
   "The main event prizes in the guide are confirmed for Milwaukee. Side events aren't posted yet.",
   "Badge refunds until Wed, Feb 17, 2027, 11:59 PM ET.",
